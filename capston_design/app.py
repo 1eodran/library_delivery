@@ -17,18 +17,8 @@ import os
 import sqlite3
 from geopy.distance import geodesic
 
-#웹크롤링 chrome driver
-import chromedriver_autoinstaller
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.chrome.options import Options
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
+#웹크롤링
 from bs4 import BeautifulSoup
-import time
-
-from webdriver_manager.chrome import ChromeDriverManager
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -144,34 +134,30 @@ with app.app_context():
     db.create_all()
 
 
-#### ISBN 13자리 추출 -> 네이버 도서 API     
-NAVER_CLIENT_ID = os.environ['NAVER_CLIENT_ID']
-NAVER_CLIENT_SECRET = os.environ['NAVER_CLIENT_SECRET']
+#### ISBN 13자리 추출 -> 카카오 책 검색 API
+KAKAO_REST_API_KEY = os.environ['KAKAO_REST_API_KEY']
 
 # ISBN 인식 및 책 정보 조회 함수
 def get_book_info(isbn):
-    url = "https://openapi.naver.com/v1/search/book.json"
-    headers = {
-        "X-Naver-Client-Id": NAVER_CLIENT_ID,
-        "X-Naver-Client-Secret": NAVER_CLIENT_SECRET,
-    }
-    params = {"query": isbn}
+    url = "https://dapi.kakao.com/v3/search/book"
+    headers = {"Authorization": f"KakaoAK {KAKAO_REST_API_KEY}"}
+    params = {"query": isbn, "target": "isbn"}
     response = requests.get(url, headers=headers, params=params)
-    
+
     if response.status_code == 200:
-        items = response.json().get("items")
-        if items:
-            data = items[0]
+        documents = response.json().get("documents")
+        if documents:
+            data = documents[0]
             return {
                 "title": data.get("title"),
-                "link": data.get("link"),
-                "image": data.get("image"),
-                "author": data.get("author"),
+                "link": data.get("url"),
+                "image": data.get("thumbnail"),
+                "author": ", ".join(data.get("authors", [])),
                 "publisher": data.get("publisher"),
-                "isbn": data.get("isbn"),
+                "isbn": data.get("isbn", "").split()[-1],  # "10자리 13자리" 중 13자리
             }
     else:
-        print(f"네이버 API 요청 실패: {response.status_code}")
+        print(f"카카오 API 요청 실패: {response.status_code}")
     return None
 
 # 바코드 인식 함수
@@ -207,7 +193,7 @@ def scan_barcode():
     print("인식된 ISBN:", isbn)  # 디버깅용 출력
     if isbn:
         book_info = get_book_info(isbn)
-        print("네이버 API 응답:", book_info)  # 디버깅용 출력
+        print("카카오 API 응답:", book_info)  # 디버깅용 출력
         if book_info:
             # 책 정보를 HTML로 렌더링
             rendered_html = render_template('bookInfo.html', book_info=book_info)
@@ -644,7 +630,7 @@ def board():
         isbn = record.get("isbn")
         
         if isbn:
-            book_info = get_book_info(isbn)  # 네이버 API 호출
+            book_info = get_book_info(isbn)  # 카카오 API 호출
             if book_info:
                 # 기존 기록 데이터와 책 정보를 병합하여 리스트에 추가
                 record_with_info = {**record, **book_info}
@@ -1119,60 +1105,21 @@ def searchlibchangwon():
         if not search_query or not selected_library:
             return render_template('searchlibchangwon.html', error="검색어와 도서관을 모두 입력해주세요.")
 
-        
-            
-        # Selenium 설정
-        # 현재 설치된 크롬 버전에 맞는 chromedriver 자동 설치
-        chromedriver_autoinstaller.install()
-        #service = Service('C:/Users/ksh07/Desktop/capston_design/chromedriver.exe')  # Chromedriver 경로
-        options = Options()
-        options.add_argument('--headless')  # 브라우저 UI 숨김
-        options.add_argument('--no-sandbox')
-        options.add_argument('--disable-dev-shm-usage')
-        #driver = webdriver.Chrome(service=service, options=options)
-        
-        # 자동 설치된 chromedriver로 실행
-        driver = webdriver.Chrome(options=options)
-        
-       
-
         try:
-            driver.get("https://lib.changwon.go.kr/cl/search/data.html")
-
-            # iframe 확인 및 전환
-            iframes = driver.find_elements(By.TAG_NAME, "iframe")
-            print(f"Iframes: {len(iframes)}")  # Iframe 개수 확인
-            if len(iframes) > 0:
-                driver.switch_to.frame(iframes[0])  # 첫 번째 iframe으로 전환
-
-            # 검색창 대기 및 입력
-            search_box = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.ID, 'searchWord'))
+            # 도서관사업소 통합검색 결과 페이지 직접 요청
+            response = requests.get(
+                "https://searchlib.changwon.go.kr/index.php",
+                params={
+                    "mod": "wdDataSearch",
+                    "act": "searchIList",
+                    "item": "total",
+                    "word": search_query,
+                    f"manageCode[{selected_library}]": selected_library,
+                },
+                timeout=20,
             )
-            search_box.clear()
-            search_box.send_keys(search_query)
-            print("검색창 탐색 및 입력 성공")
-
-            # 도서관 선택
-            library_checkbox = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.ID, selected_library))
-            )
-            if not library_checkbox.is_selected():
-                library_checkbox.click()
-            print("체크박스 선택 성공")
-
-            # 검색 버튼 클릭
-            search_button = WebDriverWait(driver, 10).until(
-                EC.presence_of_element_located((By.CSS_SELECTOR, "input.btn.btn-search"))
-            )
-            search_button.click()
-            print("검색 버튼 클릭 성공")
-
-            time.sleep(5)  # 검색 결과 로드 대기
-
-            # 페이지 소스 가져오기
-            soup = BeautifulSoup(driver.page_source, 'html.parser')
-            print("HTML 페이지 소스 가져오기 성공")
+            response.raise_for_status()
+            soup = BeautifulSoup(response.text, 'html.parser')
 
             # 검색 결과 추출
             books = []
@@ -1198,11 +1145,8 @@ def searchlibchangwon():
             return render_template('searchlibchangwon.html', books=books, search_query=search_query)
 
         except Exception as e:
-            print(f"Error during Selenium execution: {e}")
+            print(f"도서관 검색 중 오류: {e}")
             return render_template('searchlibchangwon.html', error="검색 중 오류가 발생했습니다.")
-
-        finally:
-            driver.quit()
 
     return render_template('searchlibchangwon.html')
 

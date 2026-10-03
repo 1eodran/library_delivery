@@ -10,7 +10,4 @@ numpy
 pyzbar
 pytesseract
 geopy
-selenium
-chromedriver-autoinstaller
-webdriver-manager
 beautifulsoup4

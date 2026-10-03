@@ -1,5 +1,6 @@
 """카메라 사진 인식: 책 바코드(ISBN), 도서관 간판 글자(Tesseract OCR)"""
 import difflib
+import os
 import re
 
 import cv2
@@ -9,7 +10,8 @@ from pyzbar.pyzbar import decode
 
 from libraries import LIBRARY_NAMES
 
-pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
+# 서버(Docker)에서는 TESSERACT_CMD=tesseract, 내 PC(Windows)에서는 기본 설치 경로
+pytesseract.pytesseract.tesseract_cmd = os.environ.get('TESSERACT_CMD', r'C:\Program Files\Tesseract-OCR\tesseract.exe')
 
 
 # ---------- 바코드 ----------

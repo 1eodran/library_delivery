@@ -11,6 +11,7 @@ import requests
 from flask_cors import CORS
 import pytesseract
 import difflib
+import json
 import re
 from datetime import datetime
 import os
@@ -1151,6 +1152,8 @@ def searchlibchangwon():
     return render_template('searchlibchangwon.html')
 
 ####책 주문
+MAX_ORDER_BOOKS = 5  # 한 번에 신청 가능한 최대 권수 (searchlibchangwon.html의 MAX_BOOKS와 같게)
+
 @app.route('/submit_order', methods=['POST'])
 def submit_order():
     data = request.get_json()
@@ -1162,15 +1165,18 @@ def submit_order():
     address = data['address']
     user_id = data['user_id']  # 클라이언트에서 받은 user_id
 
+    if len(selected_books) > MAX_ORDER_BOOKS:
+        return jsonify({"error": f"한 번에 최대 {MAX_ORDER_BOOKS}권까지 신청할 수 있습니다."}), 400
+
     try:
         # 주문 저장
         new_order = Order(user_id=user_id, address=address)  # user_id를 저장
         db.session.add(new_order)
-        db.session.commit()  # 주문 ID 생성
+        db.session.flush()  # 주문 ID 생성 (책 저장 실패 시 주문도 함께 취소되도록 commit은 마지막에)
 
         # 주문 상세 저장
         for book in selected_books:
-            book_data = eval(book)  # JSON 데이터를 Python dict로 변환
+            book_data = json.loads(book)  # JSON 데이터를 Python dict로 변환
             new_order_detail = OrderDetails(
                 order_id=new_order.order_id,
                 book_title=book_data['title'],

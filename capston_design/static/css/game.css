@@ -1,0 +1,209 @@
+/* 배달도서관 게임 요소 공통 스타일 */
+/* 흑백 디자인(app.css)에 맞춘 값. 색은 아이콘과 연속 활동 불꽃에만 쓴다. */
+:root {
+  --game-accent: #111111;
+  --game-accent-dark: #111111;
+  --game-ink: #111111;
+  --game-muted: #8e8e93;
+  --game-line: #e5e5ea;
+  --game-soft: #f7f7f8;
+  --game-flame: #ff6a3d;
+}
+
+/* ---------- 포인트 알림 ---------- */
+#game-toasts {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: calc(100% - 32px);
+  max-width: 360px;
+}
+.game-toast {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--game-ink);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  transform: translateY(-12px) scale(0.96);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.game-toast b {
+  color: #fff;
+  margin-right: 6px;
+}
+.game-toast.points {
+  color: #c7c7cc;
+}
+.game-toast.notice {
+  background: #fff;
+  color: var(--game-ink);
+  border: 1px solid var(--game-line);
+}
+.game-toast.show {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- 축하 팝업 ---------- */
+.game-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 32, 0.55);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.game-modal.show {
+  opacity: 1;
+}
+.game-modal-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 320px;
+  padding: 28px 22px 20px;
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+  transform: scale(0.9);
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.game-modal.show .game-modal-card {
+  transform: none;
+}
+.game-modal-icon {
+  display: inline-block;
+  animation: game-pop 0.6s ease 0.1s both;
+}
+.game-modal-card h3 {
+  margin: 12px 0 6px;
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--game-ink);
+}
+.game-modal-card p {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--game-muted);
+}
+.game-modal-card button {
+  width: 100%;
+  padding: 11px;
+  border: none;
+  border-radius: 12px;
+  background: var(--game-accent);
+  color: #fff;
+  font-size: 16px;
+  font-weight: bold;
+}
+.game-confetti i {
+  position: absolute;
+  top: -10px;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: game-confetti 1.4s ease-out forwards;
+}
+.game-confetti i:nth-child(4n + 1) { background: #2ac1bc; }
+.game-confetti i:nth-child(4n + 2) { background: #f5a524; }
+.game-confetti i:nth-child(4n + 3) { background: #ec4f86; }
+.game-confetti i:nth-child(4n + 4) { background: #4d8af0; }
+.game-confetti i:nth-child(1) { left: 6%; animation-delay: 0s; }
+.game-confetti i:nth-child(2) { left: 13%; animation-delay: 0.1s; }
+.game-confetti i:nth-child(3) { left: 20%; animation-delay: 0.05s; }
+.game-confetti i:nth-child(4) { left: 27%; animation-delay: 0.15s; }
+.game-confetti i:nth-child(5) { left: 34%; animation-delay: 0.02s; }
+.game-confetti i:nth-child(6) { left: 41%; animation-delay: 0.12s; }
+.game-confetti i:nth-child(7) { left: 48%; animation-delay: 0.08s; }
+.game-confetti i:nth-child(8) { left: 55%; animation-delay: 0.18s; }
+.game-confetti i:nth-child(9) { left: 62%; animation-delay: 0.04s; }
+.game-confetti i:nth-child(10) { left: 69%; animation-delay: 0.14s; }
+.game-confetti i:nth-child(11) { left: 76%; animation-delay: 0.06s; }
+.game-confetti i:nth-child(12) { left: 83%; animation-delay: 0.16s; }
+.game-confetti i:nth-child(13) { left: 90%; animation-delay: 0.1s; }
+.game-confetti i:nth-child(14) { left: 95%; animation-delay: 0.2s; }
+
+@keyframes game-pop {
+  0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+  70% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes game-confetti {
+  0% { opacity: 1; transform: translateY(0) rotate(0); }
+  100% { opacity: 0; transform: translateY(240px) rotate(540deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-toast,
+  .game-modal,
+  .game-modal-card {
+    transition: none;
+  }
+  .game-modal-icon,
+  .game-confetti i {
+    animation: none;
+  }
+}
+
+/* ---------- 내 정보 칩 ---------- */
+.game-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--game-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  color: var(--game-ink);
+  font-size: 13px;
+  font-weight: bold;
+  text-decoration: none;
+}
+.game-chip[hidden] {
+  display: none;
+}
+.game-chip:hover {
+  color: var(--game-ink);
+  text-decoration: none;
+}
+.game-chip .chip-tier {
+  display: inline-flex;
+}
+.game-chip .chip-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #b8c0c8;
+}
+.game-chip .chip-streak.on {
+  color: var(--game-flame);
+}
+
+/* ---------- 공통 진행 막대 ---------- */
+.game-progress {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--game-line);
+  overflow: hidden;
+}
+.game-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--game-ink);
+}

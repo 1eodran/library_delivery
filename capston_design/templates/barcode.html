@@ -1,99 +1,114 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>바코드 스캔</title>
-    <link rel="stylesheet" href="../static/css/barcode.css">
-    <link rel="stylesheet" href="../static/css/bootstrap.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>바코드 스캔</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../static/css/app.css">
+  <link rel="stylesheet" href="../static/css/camera.css">
+  <link rel="stylesheet" href="../static/css/game.css">
+  <script src="../static/js/game.js"></script>
+  <style>
+    #barcode-area { width: 72%; height: 110px; }
+    .scan-guide { top: calc(50% + 72px); }
+  </style>
 </head>
-<body>
-    <div id="camera-container">
-        <video id="camera" autoplay playsinline></video>
-        <div id="overlay">
-            <div class="left"></div>
-            <div class="right"></div>
-        </div>
-        <div id="barcode-area"></div>
-        <p id="result">스캔 결과: 없음</p>
-    </div>
-    <div id="button-container">
-        <button id="scan-button" class="button">스캔</button>
-        <button id="insert-button" class="button" onclick="goToInsertisbn()">입력</button>
-    </div>
+<body class="camera">
+  <div id="camera-container">
+    <video id="camera" autoplay playsinline muted></video>
+    <div id="barcode-area" class="scan-frame"></div>
+    <p class="scan-guide">책 뒷면의 바코드를 칸 안에 맞춰 주세요</p>
+  </div>
 
-    <script>
-        // 카메라 스트림을 시작하는 함수 (변경 없음)
-        async function startCamera() {
-            const video = document.getElementById('camera');
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                alert("카메라를 지원하지 않는 브라우저입니다.");
-                return;
-            }
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' } // 후면 카메라 사용
-                });
-                video.srcObject = stream;
-            } catch (error) {
-                console.error("카메라 접근 오류:", error);
-                alert("카메라 접근 실패: " + error.message);
-            }
-        }
+  <header class="cam-top">
+    <a class="cam-btn" href="/" aria-label="닫기"><i class="fa-solid fa-xmark"></i></a>
+    <span class="title">바코드 스캔</span>
+    <span></span>
+  </header>
 
-        // 스캔 버튼 클릭 시 실행되는 스캔 함수 (변경됨)
-        async function scanBarcode() {
-            const video = document.getElementById('camera');
-            const barcodeArea = document.getElementById('barcode-area');
-            const barcodeRect = barcodeArea.getBoundingClientRect();
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
+  <p id="result" hidden></p>
 
-            // 비디오 해상도 기준 스케일 계산
-            const scaleX = video.videoWidth / video.offsetWidth;
-            const scaleY = video.videoHeight / video.offsetHeight;
-            const x = Math.round((barcodeRect.x - video.offsetLeft) * scaleX);
-            const y = Math.round((barcodeRect.y - video.offsetTop) * scaleY);
-            const width = Math.round(barcodeRect.width * scaleX);
-            const height = Math.round(barcodeRect.height * scaleY);
+  <div class="cam-controls">
+    <button class="cam-text-btn" id="insert-button" onclick="goToInsertisbn()"><i class="fa-solid fa-keyboard"></i> 직접 입력</button>
+    <button class="shutter" id="scan-button" aria-label="스캔"></button>
+    <span></span>
+  </div>
 
-            canvas.width = width;
-            canvas.height = height;
+  <script>
+    const resultEl = document.getElementById("result");
+    function showResult(text) {
+      resultEl.textContent = text;
+      resultEl.hidden = false;
+    }
 
-            // 캔버스에 바코드 영역 복사
-            ctx.drawImage(video, x, y, width, height, 0, 0, width, height);
-            const imageData = canvas.toDataURL('image/png');
-
-            try {
-                const response = await fetch('/scan-barcode', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ image: imageData })
-                });
-                const data = await response.json();
-
-                if (data.book_info) {
-                    // 서버에서 렌더링한 bookInfo.html의 HTML을 받아 페이지 전체를 교체
-                    document.open();
-                    document.write(data.html);
-                    document.close();
-                } else {
-                    document.getElementById('result').textContent = 'ISBN 인식 실패';
-                }
-            } catch (error) {
-                console.error('바코드 인식 오류:', error);
-            }
-        }
-
-        // DOMContentLoaded 시 카메라 시작 및 스캔 버튼 이벤트 등록 (변경됨)
-        document.addEventListener('DOMContentLoaded', () => {
-            startCamera();
-            document.getElementById('scan-button').addEventListener('click', scanBarcode);
+    // 카메라 스트림 시작
+    async function startCamera() {
+      const video = document.getElementById("camera");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showResult("카메라를 지원하지 않는 브라우저예요. 직접 입력해 주세요.");
+        return;
+      }
+      try {
+        video.srcObject = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" } // 후면 카메라 사용
         });
+      } catch (error) {
+        console.error("카메라 접근 오류:", error);
+        showResult("카메라 권한이 필요해요. 직접 입력할 수도 있어요.");
+      }
+    }
 
-        function goToInsertisbn() {
-            window.location.href = "/insertisbn";
+    // 스캔 버튼: 바코드 칸 영역만 잘라서 서버로 보낸다
+    async function scanBarcode() {
+      const video = document.getElementById("camera");
+      const barcodeRect = document.getElementById("barcode-area").getBoundingClientRect();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      // 비디오 해상도 기준 스케일 계산
+      const scaleX = video.videoWidth / video.offsetWidth;
+      const scaleY = video.videoHeight / video.offsetHeight;
+      const x = Math.round((barcodeRect.x - video.offsetLeft) * scaleX);
+      const y = Math.round((barcodeRect.y - video.offsetTop) * scaleY);
+      const width = Math.round(barcodeRect.width * scaleX);
+      const height = Math.round(barcodeRect.height * scaleY);
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(video, x, y, width, height, 0, 0, width, height);
+
+      showResult("인식 중...");
+      try {
+        const response = await fetch("/scan-barcode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: canvas.toDataURL("image/png") })
+        });
+        const data = await response.json();
+        if (data.book_info) {
+          // 서버에서 렌더링한 책 정보 화면으로 교체
+          document.open();
+          document.write(data.html);
+          document.close();
+        } else {
+          showResult("바코드를 인식하지 못했어요. 다시 맞춰 주세요.");
         }
-    </script>
+      } catch (error) {
+        console.error("바코드 인식 오류:", error);
+        showResult("서버와 연결하지 못했어요.");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      startCamera();
+      document.getElementById("scan-button").addEventListener("click", scanBarcode);
+    });
+
+    function goToInsertisbn() {
+      window.location.href = "/insertisbn";
+    }
+  </script>
 </body>
 </html>

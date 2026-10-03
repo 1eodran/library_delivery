@@ -2,434 +2,148 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>창원시 도서관 사업소</title>
-    <link rel="stylesheet" href="../static/css/boardstyle.css">
-    <link rel="stylesheet" href="../static/css/bootstrap.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <title>도서배달</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../static/css/app.css">
+    <link rel="stylesheet" href="../static/css/game.css">
+    <script src="../static/js/game.js"></script>
     <style>
-        :root {
-            --accent: #2ac1bc;
-            --accent-dark: #1fa8a3;
-            --muted: #8a8f98;
-            --line: #e9ecef;
-            --danger: #e5484d;
-        }
-        body {
-            font-family: Arial, sans-serif;
-            padding-bottom: 90px; /* 하단 장바구니 바 공간 */
-        }
-        /* 상단 제목 스타일 */
-        .search-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 5px;
-            cursor: pointer;
-        }
-        .search-title img {
-            width: 45px;
-            height: 45px;
-        }
-        .search-title h1 {
-            font-size: 22px;
-            margin: 0;
-        }
-        .tab-menu {
-            display: flex;
-            margin-top: 0;
-            border-bottom: 2px solid #ddd;
-            margin-bottom: 15px;
-        }
-        .tab {
-            padding: 10px 15px;
-            cursor: pointer;
-            flex: 1;
-            text-align: center;
-            background-color: #f8f9fa;
-            border: none;
-            outline: none;
-            font-size: 16px;
-        }
-        .tab.active {
-            font-weight: bold;
-            border-bottom: 3px solid var(--accent);
-            color: var(--accent-dark);
-        }
-        .form-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        select.form-control {
-            appearance: none;
-            background: url('https://cdn-icons-png.flaticon.com/512/32/32195.png') no-repeat right 10px center;
-            background-size: 15px;
-            padding-right: 30px;
-        }
-        #search_query,
-        #selected_library {
-            margin-bottom: 15px;
-        }
-        .btn-accent {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #fff;
-        }
-        .btn-accent:hover,
-        .btn-accent:focus {
-            background: var(--accent-dark);
-            border-color: var(--accent-dark);
-            color: #fff;
-        }
+        body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } /* 하단 장바구니 바 공간 */
+
+        .search-form .select { margin-bottom: 8px; }
 
         /* 검색 결과 카드 */
-        .book-list {
-            margin-top: 10px;
-        }
-        .book-card {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--line);
-        }
-        .book-card img {
-            width: 64px;
-            height: 90px;
-            object-fit: cover;
-            border-radius: 6px;
-            flex-shrink: 0;
-            background: #f1f3f5;
-        }
-        .book-info {
-            flex: 1;
-            min-width: 0; /* 긴 제목이 화면 밖으로 밀리지 않게 */
-        }
-        .book-title {
-            font-weight: bold;
-            font-size: 15px;
-            margin: 0 0 4px;
-            overflow-wrap: anywhere;
-        }
-        .book-meta {
-            font-size: 13px;
-            color: var(--muted);
-            margin: 0;
-            overflow-wrap: anywhere;
-        }
-        .status-badge {
-            display: inline-block;
-            margin-top: 6px;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .status-badge.available {
-            background: #e6f8f7;
-            color: var(--accent-dark);
-        }
-        .status-badge.unavailable {
-            background: #f1f3f5;
-            color: var(--muted);
-        }
+        .book-card { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .book-card:last-child { border-bottom: none; }
+        .book-card img { width: 56px; height: 80px; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: var(--fill); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+        .book-info { flex: 1; min-width: 0; }
+        .book-info p { margin: 0; }
+        .status-badge { display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+        .status-badge.available { background: var(--ink); color: #fff; }
+        .status-badge.unavailable { background: var(--fill); color: var(--muted); }
         .book-card.unavailable img,
-        .book-card.unavailable .book-info {
-            opacity: 0.5;
-        }
+        .book-card.unavailable .book-info { opacity: 0.45; }
         .add-btn {
-            flex-shrink: 0;
-            min-width: 64px;
-            padding: 6px 10px;
-            border-radius: 18px;
-            border: 1px solid var(--accent);
-            background: #fff;
-            color: var(--accent-dark);
-            font-size: 14px;
-            font-weight: bold;
+            flex-shrink: 0; min-width: 64px; padding: 8px 12px; border-radius: 999px; border: none;
+            background: var(--fill); color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: transform 120ms var(--ease-out), background-color 120ms;
         }
-        .add-btn.in-cart {
-            background: var(--accent);
-            color: #fff;
-        }
-        .add-btn:disabled {
-            border-color: var(--line);
-            color: var(--muted);
-            background: #f8f9fa;
-            cursor: not-allowed;
-        }
-        .empty-message {
-            color: var(--muted);
-            text-align: center;
-            padding: 30px 0;
-        }
+        .add-btn:active { transform: scale(0.94); }
+        .add-btn.in-cart { background: var(--ink); color: #fff; }
+        .add-btn:disabled { background: transparent; color: #c7c7cc; cursor: not-allowed; transform: none; }
+        .empty-message { color: var(--muted); text-align: center; padding: 28px 0; }
 
         /* 하단 장바구니 바 */
         #cartBar {
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-            background: #fff;
-            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
-            display: none;
-            z-index: 100;
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; display: none;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+            background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
         }
         #cartBar button {
-            width: 100%;
-            max-width: 720px;
-            margin: 0 auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 16px;
-            border: none;
-            border-radius: 10px;
-            background: var(--accent);
-            color: #fff;
-            font-size: 16px;
-            font-weight: bold;
+            width: 100%; max-width: 560px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;
+            min-height: 52px; padding: 0 18px; border: none; border-radius: var(--radius-m);
+            background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
         }
-        .cart-count {
-            background: #fff;
-            color: var(--accent-dark);
-            border-radius: 12px;
-            padding: 1px 9px;
-            margin-right: 8px;
-        }
+        #cartBar button:active { transform: scale(0.98); }
+        .cart-count { display: inline-block; min-width: 24px; margin-right: 6px; padding: 1px 7px; border-radius: 999px; background: #fff; color: var(--ink); text-align: center; }
 
-        /* 대출 신청(결제) 섹션 */
-        #checkoutSection {
-            display: none;
-            margin-top: 20px;
-            padding: 16px;
-            border: 1px solid var(--line);
-            border-radius: 10px;
+        /* 대출 신청 */
+        #checkoutSection { display: none; }
+        #checkoutSection h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+        .cart-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+        .cart-item img { width: 40px; height: 56px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+        .cart-item .book-info p { font-size: 14px; overflow-wrap: anywhere; }
+        .remove-btn { width: 32px; height: 32px; border: none; border-radius: 50%; background: var(--fill); color: var(--muted); font-size: 18px; flex-shrink: 0; cursor: pointer; }
+        .cart-limit { font-size: 13px; color: var(--muted); margin: 10px 0 18px; }
+        .radio-list { display: grid; gap: 8px; }
+        .radio {
+            display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--radius-m);
+            box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; font-size: 15px;
         }
-        #checkoutSection h3 {
-            font-size: 18px;
-            margin-bottom: 12px;
-        }
-        .cart-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 0;
-            border-bottom: 1px solid var(--line);
-        }
-        .cart-item img {
-            width: 40px;
-            height: 56px;
-            object-fit: cover;
-            border-radius: 4px;
-            flex-shrink: 0;
-        }
-        .cart-item .book-info p {
-            margin: 0;
-            font-size: 14px;
-            overflow-wrap: anywhere;
-        }
-        .remove-btn {
-            border: none;
-            background: none;
-            color: var(--muted);
-            font-size: 18px;
-            flex-shrink: 0;
-        }
-        .cart-limit {
-            font-size: 13px;
-            color: var(--muted);
-            margin: 8px 0 16px;
-        }
-        .fee-summary {
-            margin: 16px 0;
-            padding: 12px;
-            background: #f8f9fa;
-            border-radius: 8px;
-            font-size: 15px;
-        }
-        .fee-summary div {
-            display: flex;
-            justify-content: space-between;
-        }
-        .fee-summary .total {
-            margin-top: 6px;
-            padding-top: 6px;
-            border-top: 1px solid var(--line);
-            font-weight: bold;
-        }
+        .radio input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+        .radio:has(input:checked) { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
+        .fee-summary { margin: 18px 0; padding: 14px; border-radius: var(--radius-m); background: var(--fill); font-size: 15px; }
+        .fee-summary div { display: flex; justify-content: space-between; }
+        .fee-summary div + div { margin-top: 4px; }
+        .fee-summary .total { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 700; }
 
         /* 주문 내역 */
-        #orderTabContent h2 {
-            font-size: 20px;
-            margin-bottom: 12px;
-        }
-        .order-card {
-            border: 1px solid var(--line);
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 16px;
-        }
-        .order-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .order-head h5 {
-            margin: 0;
-            font-size: 16px;
-        }
-        .order-date {
-            font-size: 13px;
-            color: var(--muted);
-        }
-        .dday {
-            display: inline-block;
-            margin-top: 8px;
-            padding: 2px 10px;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: bold;
-            background: #e6f8f7;
-            color: var(--accent-dark);
-        }
-        .dday.overdue {
-            background: #fdecec;
-            color: var(--danger);
-        }
-        .stepper {
-            display: flex;
-            margin: 16px 0 12px;
-            padding: 0;
-            list-style: none;
-        }
-        .stepper li {
-            flex: 1;
-            position: relative;
-            text-align: center;
-            font-size: 11px;
-            color: var(--muted);
-            padding-top: 20px;
-        }
-        .stepper li::before {
-            content: "";
-            position: absolute;
-            top: 4px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 12px;
-            height: 12px;
-            border-radius: 50%;
-            background: var(--line);
-            z-index: 1;
-        }
-        .stepper li::after {
-            content: "";
-            position: absolute;
-            top: 9px;
-            left: -50%;
-            width: 100%;
-            height: 2px;
-            background: var(--line);
-        }
-        .stepper li:first-child::after {
-            display: none;
-        }
-        .stepper li.done {
-            color: var(--accent-dark);
-        }
-        .stepper li.done::before,
-        .stepper li.done::after {
-            background: var(--accent);
-        }
-        .stepper li.current {
-            font-weight: bold;
-        }
-        .order-book {
-            display: flex;
-            gap: 10px;
-            padding: 8px 0;
-            border-top: 1px solid var(--line);
-        }
-        .order-book img {
-            width: 48px;
-            height: 68px;
-            object-fit: cover;
-            border-radius: 4px;
-            flex-shrink: 0;
-        }
-        .order-book p {
-            margin: 0;
-            font-size: 14px;
-            overflow-wrap: anywhere;
-        }
-        .order-address {
-            font-size: 13px;
-            color: var(--muted);
-            margin: 8px 0;
-            overflow-wrap: anywhere;
+        .order-card { background: var(--card); border-radius: var(--radius-l); padding: 16px; box-shadow: var(--shadow-card); margin-bottom: 12px; }
+        .order-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .order-head h5 { margin: 0; font-size: 16px; font-weight: 700; }
+        .order-date { font-size: 13px; color: var(--muted); }
+        .dday { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--fill); }
+        .dday.overdue { background: #fdecec; color: var(--danger); }
+        .stepper { display: flex; margin: 16px 0 12px; padding: 0; list-style: none; }
+        .stepper li { flex: 1; position: relative; text-align: center; font-size: 11px; color: var(--muted); padding-top: 20px; }
+        .stepper li::before { content: ""; position: absolute; top: 4px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; border-radius: 50%; background: var(--line); z-index: 1; }
+        .stepper li::after { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px; background: var(--line); }
+        .stepper li:first-child::after { display: none; }
+        .stepper li.done { color: var(--ink); }
+        .stepper li.done::before, .stepper li.done::after { background: var(--ink); }
+        .stepper li.current { font-weight: 700; }
+        .order-book { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+        .order-book img { width: 44px; height: 62px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+        .order-book p { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+        .order-address { font-size: 13px; color: var(--muted); margin: 8px 0; overflow-wrap: anywhere; }
+        .empty-message i { display: block; font-size: 28px; margin-bottom: 8px; color: #c7c7cc; }
+
+        @media (hover: hover) and (pointer: fine) {
+            .add-btn:not(:disabled):hover { background: var(--line); }
+            .add-btn.in-cart:hover { background: #2a2a2a; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <!-- 상단 제목 -->
-        <header>
-            <div class="search-title" onclick="goToHome()">
-                <img src="../static/imgfile/changwonlib.png" alt="Library Icon">
-                <h1>창원시 도서관 사업소</h1>
-            </div>
-        </header>
+    <header class="app-bar">
+        <a class="icon-btn" href="/" aria-label="지도로"><i class="fa-solid fa-chevron-left"></i></a>
+        <span class="title">도서배달</span>
+        <span class="actions"></span>
+    </header>
 
-        <!-- Tab 메뉴 -->
-        <nav class="tab-menu">
-            <button class="tab active" id="searchTab" onclick="showSearchTab()">책 검색 및 대출</button>
+    <main class="page stack">
+        <nav class="segmented">
+            <button class="tab active" id="searchTab" onclick="showSearchTab()">책 찾기</button>
             <button class="tab" id="orderTab" onclick="showOrderTab()">주문 내역</button>
         </nav>
 
         <!-- 책 검색 및 대출 탭 -->
-        <div id="searchTabContent">
-            <form method="POST" action="/searchlibchangwon" class="search-form" id="searchForm">
-                <div class="form-group">
-                    <select id="selected_library" name="selected_library" class="form-control" required>
-                        <option value="" disabled selected>도서관을 선택하시오.</option>
-                        <option value="MA">창원중앙도서관</option>
-                        <option value="MF">마산내서도서관</option>
-                        <option value="MJ">진해도서관</option>
-                        <option value="MK">동부도서관</option>
-                        <option value="MC">고향의봄도서관</option>
-                        <option value="MM">명곡도서관</option>
-                        <option value="MB">성산도서관</option>
-                        <option value="MD">상남도서관</option>
-                        <option value="MG">마산합포도서관</option>
-                        <option value="ME">마산회원도서관</option>
-                        <option value="MH">마산중리초등복합시설도서관</option>
-                        <option value="MN">진해기적의도서관</option>
-                        <option value="MO">최윤덕도서관</option>
-                    </select>
-                </div>
-                <div class="input-group">
-                    <input type="text" id="search_query" name="search_query" class="form-control" placeholder="책 제목 또는 저자를 입력하시오." required>
-                    <div class="input-group-append">
-                        <button type="submit" class="btn btn-accent">
-                            <i class="fa fa-search"></i>
-                        </button>
-                    </div>
+        <div id="searchTabContent" class="stack">
+            <form method="POST" action="/searchlibchangwon" class="search-form card" id="searchForm">
+                <select id="selected_library" name="selected_library" class="select" required>
+                    <option value="" disabled selected>어느 도서관 책을 찾을까요?</option>
+                    <option value="MA">창원중앙도서관</option>
+                    <option value="MF">마산내서도서관</option>
+                    <option value="MJ">진해도서관</option>
+                    <option value="MK">동부도서관</option>
+                    <option value="MC">고향의봄도서관</option>
+                    <option value="MM">명곡도서관</option>
+                    <option value="MB">성산도서관</option>
+                    <option value="MD">상남도서관</option>
+                    <option value="MG">마산합포도서관</option>
+                    <option value="ME">마산회원도서관</option>
+                    <option value="MH">마산중리초등복합시설도서관</option>
+                    <option value="MN">진해기적의도서관</option>
+                    <option value="MO">최윤덕도서관</option>
+                </select>
+                <div class="input-row">
+                    <input type="search" id="search_query" name="search_query" class="input" placeholder="책 제목 또는 저자" enterkeyhint="search" required>
+                    <button type="submit" class="btn btn-primary" aria-label="검색"><i class="fa-solid fa-magnifying-glass"></i></button>
                 </div>
             </form>
 
-            <!-- 로딩 스피너 (버퍼링 표시) -->
-            <div id="loadingSpinner" style="display: none; text-align: center; margin-top: 20px;">
-                <p>검색 중입니다...</p>
+            <!-- 로딩 표시 -->
+            <div id="loadingSpinner" class="empty" style="display: none;">
+                <i class="fa-solid fa-spinner fa-spin"></i>도서관에서 책을 찾고 있어요
             </div>
 
             <!-- 검색 결과 -->
-            <div id="searchResults" class="book-list">
+            <div id="searchResults">
                 {% if books %}
+                <div class="card">
                     {% for book in books %}
                     {% set available = book.status == '대출가능' %}
                     <div class="book-card{% if not available %} unavailable{% endif %}">
@@ -452,35 +166,31 @@
                         </button>
                     </div>
                     {% endfor %}
+                </div>
                 {% elif search_query %}
-                    <p class="empty-message">'{{ search_query }}' 검색 결과가 없습니다.</p>
+                <p class="empty-message"><i class="fa-solid fa-book"></i>'{{ search_query }}' 검색 결과가 없어요.</p>
+                {% else %}
+                <p class="empty-message"><i class="fa-solid fa-truck-fast"></i>도서관 책을 집으로 받아 보세요.<br>도서관을 고르고 책을 검색해 주세요.</p>
                 {% endif %}
             </div>
 
             <!-- 대출 신청(결제) 섹션 -->
-            <form id="checkoutSection">
+            <form id="checkoutSection" class="card">
                 <h3>비대면 대출신청</h3>
                 <div id="cartItems"></div>
-                <p class="cart-limit">한 번에 최대 <span id="maxBooksText"></span>권까지 신청할 수 있습니다.</p>
+                <p class="cart-limit">한 번에 최대 <span id="maxBooksText"></span>권까지 신청할 수 있어요.</p>
 
-                <div class="mb-3">
-                    <label for="address">배송 주소</label>
-                    <input type="text" id="address" name="address" class="form-control" placeholder="배송 주소를 입력하시오." required>
+                <div class="field">
+                    <label class="label" for="address">배송 주소</label>
+                    <input type="text" id="address" name="address" class="input" placeholder="받을 주소를 입력해 주세요" autocomplete="street-address" required>
                 </div>
 
-                <div class="mb-3">
-                    <label>회원 유형</label>
-                    <div class="form-check">
-                        <input type="radio" id="generalMember" name="memberType" value="일반회원" class="form-check-input" checked>
-                        <label for="generalMember" class="form-check-label">일반회원 (유료택배)</label>
-                    </div>
-                    <div class="form-check">
-                        <input type="radio" id="bookNaraeMember" name="memberType" value="책나래 회원" class="form-check-input">
-                        <label for="bookNaraeMember" class="form-check-label">책나래 회원 (장애인 무료택배)</label>
-                    </div>
-                    <div class="form-check">
-                        <input type="radio" id="momLibraryMember" name="memberType" value="맘(MOM)편한도서관서비스 회원" class="form-check-input">
-                        <label for="momLibraryMember" class="form-check-label">맘(MOM)편한 회원 (무료택배)</label>
+                <div class="field">
+                    <span class="label">회원 유형</span>
+                    <div class="radio-list">
+                        <label class="radio"><input type="radio" id="generalMember" name="memberType" value="일반회원" checked> 일반회원 (유료택배)</label>
+                        <label class="radio"><input type="radio" id="bookNaraeMember" name="memberType" value="책나래 회원"> 책나래 회원 (장애인 무료택배)</label>
+                        <label class="radio"><input type="radio" id="momLibraryMember" name="memberType" value="맘(MOM)편한도서관서비스 회원"> 맘(MOM)편한 회원 (무료택배)</label>
                     </div>
                 </div>
 
@@ -490,16 +200,15 @@
                     <div class="total"><span>결제 금액</span><span id="summaryTotal"></span></div>
                 </div>
 
-                <button type="submit" id="payButton" class="btn btn-accent btn-block btn-lg">결제하기</button>
+                <button type="submit" id="payButton" class="btn btn-primary btn-block">결제하기</button>
             </form>
         </div>
 
         <!-- 주문 내역 탭 -->
         <div id="orderTabContent" style="display: none;">
-            <h2>주문 내역</h2>
             <div id="orderList"></div>
         </div>
-    </div>
+    </main>
 
     <!-- 하단 장바구니 바 -->
     <div id="cartBar">
@@ -706,6 +415,7 @@
                     setCart([]);
                     alert(data.message);
                     showOrderTab();
+                    Game.show(data);  // 첫 배달 배지 등
                 } else if (data.error) {
                     alert(data.error);
                 }
@@ -763,7 +473,7 @@
                 .then((data) => {
                     const orderList = document.getElementById("orderList");
                     if (!data.orders || data.orders.length === 0) {
-                        orderList.innerHTML = '<p class="empty-message">주문 내역이 없습니다.</p>';
+                        orderList.innerHTML = '<p class="empty-message"><i class="fa-solid fa-receipt"></i>아직 주문 내역이 없어요.</p>';
                         return;
                     }
 
@@ -781,7 +491,7 @@
                             </div>
                         `).join("");
                         const returnButton = (status === "배송중" || status === "대출중") ? `
-                            <button class="return-btn btn btn-outline-danger btn-sm btn-block" data-id="${order.books[0].order_details_id}">
+                            <button class="return-btn btn btn-danger btn-sm btn-block" data-id="${order.books[0].order_details_id}">
                                 반납 신청
                             </button>` : "";
 

@@ -2,53 +2,50 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
     <title>도서관 인증</title>
-    <link rel="stylesheet" href="/static/css/library.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="stylesheet" href="/static/css/camera.css">
+    <script src="/static/js/game.js"></script>
     <style>
-        /* 모달 숨김 처리 */
-        #library-modal.hidden {
-            display: none;
-        }
-
-        /* 모달 스타일 */
-        #library-modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 10;
-        }
+        #library-area { width: 84%; height: 64px; }
+        .scan-guide { top: calc(50% + 50px); }
+        .scan-guide small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; opacity: 0.8; }
     </style>
 </head>
-<body>
+<body class="camera">
     <div id="camera-container">
-        <!-- 카메라가 화면 전체를 촬영하도록 수정 -->
-        <video id="camera" autoplay playsinline style="width: 100%; height: 100%;"></video>
-        <div id="overlay"></div>
-        <div id="library-area"></div>
+        <video id="camera" autoplay playsinline muted></video>
+        <div id="library-area" class="scan-frame"></div>
+        <p class="scan-guide">도서관 간판이나 이름표를 칸 안에 맞춰 주세요<small>인증하면 +50P, 처음 가 본 도서관은 +100P</small></p>
     </div>
 
-    <!-- 버튼 영역 -->
-    <div id="button-container">
-        <button id="scan-button">도서관 인증</button>
-        <button id="select-library-button">직접 선택</button>
-    </div>
-    <p id="result">결과: 없음</p>
+    <header class="cam-top">
+        <a class="cam-btn" href="/" aria-label="닫기"><i class="fa-solid fa-xmark"></i></a>
+        <span class="title">도서관 인증</span>
+        <span></span>
+    </header>
 
-    <!-- 도서관 선택 모달 -->
-    <div id="library-modal" class="hidden">
-        <div id="modal-content">
-            <h2>도서관 직접 선택</h2>
-            <ul id="library-list">
-                <!-- 도서관 리스트 추가 -->
-            </ul>
-            <button id="close-modal">닫기</button>
+    <p id="result" hidden></p>
+
+    <div class="cam-controls">
+        <button class="cam-text-btn" id="select-library-button"><i class="fa-solid fa-list"></i> 목록에서 선택</button>
+        <button class="shutter" id="scan-button" aria-label="도서관 인증"></button>
+        <span></span>
+    </div>
+
+    <!-- 도서관 직접 선택 (하단 시트) -->
+    <div id="library-modal" class="sheet-backdrop hidden">
+        <div class="sheet" id="modal-content" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+            <div class="sheet-handle"></div>
+            <div class="sheet-head">
+                <h2 id="sheetTitle">지금 있는 도서관</h2>
+                <button class="icon-btn" id="close-modal" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <ul id="library-list" class="sheet-list"></ul>
         </div>
     </div>
     <script>
@@ -75,6 +72,34 @@
     
         // 창원중앙도서관으로 인식할 도서관 이름들
         const centralLibraryAliases = ["의창도서관", "창원시립도서관"];
+
+        // 방문 인증: 포인트를 받고 바코드 화면으로 이동 (받은 포인트는 다음 화면에서 알림)
+        async function certifyVisit(libraryId, method) {
+            const userId = sessionStorage.getItem("user_id");
+            if (!/^\d+$/.test(userId || "")) {
+                alert("로그인이 필요합니다.");
+                window.location.href = "/login";
+                return;
+            }
+            sessionStorage.setItem("library_id", libraryId);
+            try {
+                const response = await fetch('/api/visit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, library_id: Number(libraryId), method })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    Game.queue(data);
+                } else {
+                    alert(data.error || "방문 인증에 실패했습니다.");
+                    return;
+                }
+            } catch (error) {
+                console.error("방문 인증 오류:", error);
+            }
+            window.location.href = `/barcode`;
+        }
     
         // 도서관 목록 생성
         const libraryList = document.getElementById('library-list');
@@ -91,13 +116,8 @@
                     selectedId = "15"; // 창원중앙도서관 ID
                 }
     
-                alert(`선택한 도서관: ${selectedLibrary} (ID: ${selectedId})`);
-                
-                // sessionStorage에 library_id 저장
-                sessionStorage.setItem("library_id", selectedId);
-                
                 modal.classList.add('hidden'); // 모달 숨기기
-                window.location.href = `/barcode`; // 선택 후 이동
+                certifyVisit(selectedId, 'manual');
             });
             libraryList.appendChild(li);
         }
@@ -113,6 +133,9 @@
     
         closeModalButton.addEventListener('click', () => {
             modal.classList.add('hidden'); // 모달 숨기기
+        });
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.add('hidden');
         });
     
         // 도서관 인증 시작 (카메라 작동)
@@ -168,21 +191,19 @@
                             data.library_name = "창원중앙도서관";
                         }
     
-                        resultElement.textContent = `결과: ${data.library_name} (ID: ${libraryId})`;
-    
-                        // sessionStorage에 library_id 저장
-                        sessionStorage.setItem("library_id", libraryId);
-    
+                        resultElement.textContent = `${data.library_name} 인증 완료`;
+                        resultElement.hidden = false;
                         stream.getTracks().forEach(track => track.stop());
-                        alert(`${data.library_name} 인증 완료! (+100points)`);
-                        window.location.href = `/barcode`;
+                        certifyVisit(libraryId, 'ocr');
                     } else {
-                        resultElement.textContent = '도서관 이름을 인식하지 못했습니다.';
+                        resultElement.textContent = '도서관 이름을 인식하지 못했어요. 목록에서 선택할 수도 있어요.';
+                        resultElement.hidden = false;
                     }
                 });
             } catch (error) {
                 console.error('카메라 접근 오류:', error);
-                alert('카메라 권한이 필요합니다.');
+                resultElement.textContent = '카메라 권한이 필요해요. 목록에서 선택할 수도 있어요.';
+                resultElement.hidden = false;
             }
         }
     

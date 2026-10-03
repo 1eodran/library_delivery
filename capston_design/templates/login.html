@@ -1,104 +1,92 @@
 <!DOCTYPE html>
 <html lang="ko">
-
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>로그인</title>
-  <link href="../static/css/bootstrap.css" rel="stylesheet">
-  <link href="../static/css/loginstyle.css" rel="stylesheet">
-
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../static/css/app.css">
+  <style>
+    body { background: var(--card); }
+    .hero { padding: 24px 0 28px; }
+    .hero img { width: 52px; height: 52px; margin-bottom: 16px; }
+    .hero h1 { font-size: 26px; }
+    .hero p { margin-top: 6px; color: var(--muted); }
+    .foot { margin-top: 20px; text-align: center; font-size: 14px; color: var(--muted); }
+    .foot a { color: var(--ink); font-weight: 600; margin-left: 4px; }
+  </style>
 </head>
-
 <body>
-  <div class="login_container">
-    <div>
-      <h3><b>로그인</b></h3>
-      <hr>
-      <div>
-        <label for="id" class="col-form-label" style="display: block;"><b>아이디</b></label>
-        <input type="text" id="id" class="form-control" onkeydown="handleEnter(event)" autofocus>
-      </div>
-      <div>
-        <label for="pw" class="col-form-label" style="display: block;"><b>패스워드</b></label>
-        <input type="password" id="pw" class="form-control" onkeydown="handleEnter(event)">
-        <div class="fixed-footer">
-          <button class="login_button" onclick="loginAction()">LOGIN</button>
-          <div class="row justify-content-between">  
-            <div class="col-auto">
-              <a href="/join">회원가입</a>
-            </div>
-            <div class="col-auto">
-              <a href="/">HOME</a>
-            </div>
-          </div>
-        </div>
-        
+  <header class="app-bar">
+    <a class="icon-btn" href="/" aria-label="홈으로"><i class="fa-solid fa-chevron-left"></i></a>
+    <span class="title"></span>
+    <span class="actions"></span>
+  </header>
+
+  <main class="page">
+    <div class="hero">
+      <img src="../static/img/logo-mark.svg" alt="">
+      <h1>다시 만나서 반가워요</h1>
+      <p>로그인하고 오늘의 독서를 기록해 보세요.</p>
     </div>
-  </div>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label class="label" for="id">아이디</label>
+        <input class="input" type="text" id="id" autocomplete="username" autocapitalize="none" autocorrect="off" autofocus>
+      </div>
+      <div class="field">
+        <label class="label" for="pw">비밀번호</label>
+        <input class="input" type="password" id="pw" autocomplete="current-password" enterkeyhint="go">
+        <p class="hint error" id="loginError" hidden></p>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn" style="margin-top: 24px">로그인</button>
+    </form>
+
+    <p class="foot">아직 계정이 없나요?<a href="/join">회원가입</a></p>
+  </main>
 
   <script>
-    /* 로그인 확인 */
-    const validUsername = "testuser";
-    const validPassword = "testpassword";
+    const errorEl = document.getElementById("loginError");
 
-    let token = sessionStorage.getItem("token");
-    console.log(token);
-
-    function checkLoginWrite() {
-      if (token === null) {
-        if (confirm("독서기록은 가입 후 이용 가능합니다. \n로그인 페이지로 이동하시겠습니까?")) {
-          window.location.href = "/login";
-        }
-        return false;
-      } else {
-        window.location.href = "boardwhite10.html";
-      }
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
     }
 
-    function handleEnter(event) {
-      if (event.key === "Enter") {
-        loginAction();
-      }
-    }
-
-async function loginAction() {
-      const apiUrl = "/login_action";
-      const id = document.getElementById("id").value;
+    document.getElementById("loginForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const id = document.getElementById("id").value.trim();
       const pw = document.getElementById("pw").value;
-
       if (!id || !pw) {
-        alert("아이디와 비밀번호를 모두 입력하세요.");
+        showError("아이디와 비밀번호를 모두 입력하세요.");
         return;
       }
 
-      const body = { id, password: pw };
-
+      const button = document.getElementById("loginBtn");
+      button.disabled = true;
       try {
-        const response = await fetch(apiUrl, {
+        const response = await fetch("/login_action", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(body)
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, password: pw })
         });
-
+        const data = await response.json();
         if (response.ok) {
-          const data = await response.json();
-          alert(data.message);
           sessionStorage.setItem("token", data.token); // 세션에 토큰 저장
           sessionStorage.setItem("id", data.id); // 세션에 id 저장
           sessionStorage.setItem("user_id", data.user_id); // 세션에 user_id 저장
           window.location.href = "/";
-        } else {
-          const errorData = await response.json();
-          alert(errorData.error || "로그인에 실패했습니다.");
+          return;
         }
+        showError(data.error || "로그인에 실패했습니다.");
       } catch (error) {
-        alert(error);
+        showError("서버와 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       }
-    }
+      button.disabled = false;
+    });
   </script>
 </body>
-
 </html>

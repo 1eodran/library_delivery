@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <title>내 정보</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+    <link rel="stylesheet" href="../static/css/app.css" />
+    <link rel="stylesheet" href="../static/css/game.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+    <style>
+        .card-box {
+            background: #fff;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 14px;
+        }
+        .card-box h2 {
+            font-size: 16px;
+            font-weight: bold;
+            margin: 0 0 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+        .card-box h2 small {
+            font-size: 12px;
+            font-weight: normal;
+            color: var(--game-muted);
+        }
+
+        /* 티어 */
+        .hero {
+            text-align: center;
+        }
+        .hero .uid {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 6px;
+        }
+        .hero .tier-name {
+            color: var(--game-muted);
+            font-size: 14px;
+        }
+        .hero .total {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 8px 0 12px;
+        }
+        .hero .next {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--game-muted);
+            margin-top: 6px;
+        }
+        .streak {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 12px;
+            background: #fff4ef;
+            text-align: left;
+        }
+        .streak .flame {
+            font-size: 28px;
+            color: var(--game-flame);
+        }
+        .streak.off {
+            background: var(--game-soft);
+        }
+        .streak.off .flame {
+            color: #b8c0c8;
+        }
+        .streak strong {
+            font-size: 16px;
+        }
+        .streak div {
+            font-size: 13px;
+        }
+
+        /* 통계 */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            text-align: center;
+            gap: 4px;
+        }
+        .stats b {
+            display: block;
+            font-size: 18px;
+        }
+        .stats span {
+            font-size: 12px;
+            color: var(--game-muted);
+        }
+
+        /* 활동 달력 */
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+        }
+        .calendar .dow {
+            font-size: 11px;
+            color: var(--game-muted);
+            text-align: center;
+        }
+        .calendar .day {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            background: var(--game-line);
+            font-size: 10px;
+            color: var(--game-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .calendar .day.active {
+            background: var(--game-accent);
+            color: #fff;
+            font-weight: bold;
+        }
+        .calendar .day.today {
+            outline: 2px solid var(--game-ink);
+        }
+        .calendar .day.future {
+            background: transparent;
+        }
+
+        /* 시즌 순위 */
+        .standing {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--game-line);
+            cursor: pointer;
+        }
+        .standing:last-child {
+            border-bottom: none;
+        }
+        .standing .pos {
+            min-width: 44px;
+            font-weight: bold;
+        }
+        .standing .pos.top {
+            color: #d9980f;
+        }
+        .standing .name {
+            flex: 1;
+            min-width: 0;
+        }
+        .standing .pts {
+            color: var(--game-muted);
+            font-size: 13px;
+        }
+
+        /* 배지 */
+        .badges {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px 8px;
+            text-align: center;
+        }
+        .badge-item .bname {
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+        .badge-item .bdesc {
+            font-size: 11px;
+            color: var(--game-muted);
+        }
+        .badge-item.locked .bname {
+            color: var(--game-muted);
+        }
+        .badge-bar {
+            height: 4px;
+            margin: 4px 12px 0;
+            border-radius: 999px;
+            background: var(--game-line);
+            overflow: hidden;
+        }
+        .badge-bar span {
+            display: block;
+            height: 100%;
+            background: var(--game-accent);
+        }
+
+        /* 포인트 내역 */
+        .event {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--game-line);
+            font-size: 14px;
+        }
+        .event:last-child {
+            border-bottom: none;
+        }
+        #history:not(.open) .event.more {
+            display: none;
+        }
+        .history-toggle {
+            margin-top: 10px;
+        }
+        .event small {
+            display: block;
+            font-size: 12px;
+            color: var(--game-muted);
+        }
+        .event .plus {
+            font-weight: bold;
+            color: var(--game-accent-dark);
+            white-space: nowrap;
+        }
+        .rules {
+            font-size: 13px;
+            line-height: 1.8;
+            padding-left: 18px;
+            margin: 0;
+        }
+        details summary {
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .empty {
+            text-align: center;
+            color: var(--game-muted);
+            padding: 12px 0;
+        }
+    </style>
+</head>
+<body>
+<header class="app-bar">
+    <a class="icon-btn" href="/" aria-label="지도로"><i class="fa-solid fa-chevron-left"></i></a>
+    <span class="title">내 정보</span>
+    <span class="actions"></span>
+</header>
+<div class="page">
+
+    <!-- 티어 + 연속 활동 -->
+    <div class="card-box hero">
+        <span data-tier="{{ summary.tier.code }}" data-size="88"></span>
+        <div class="uid">{{ user.id }}</div>
+        <div class="tier-name">{{ summary.tier.name }}</div>
+        <div class="total">{{ "{:,}".format(summary.total_points) }}P</div>
+        <div class="game-progress"><span style="width: {{ summary.tier.progress }}%"></span></div>
+        <div class="next">
+            <span>{{ summary.tier.name }} {{ "{:,}".format(summary.tier.min) }}P</span>
+            <span>
+                {% if summary.tier.next %}{{ summary.tier.next.name }}까지 {{ "{:,}".format(summary.tier.to_next) }}P{% else %}최고 티어{% endif %}
+            </span>
+        </div>
+        <div class="streak {{ '' if summary.streak else 'off' }}">
+            <i class="fa-solid fa-fire flame"></i>
+            <div>
+                <strong>{{ summary.streak }}일 연속 활동</strong><br>
+                {% if summary.active_today %}
+                오늘 활동 완료! 내일도 이어가 보세요.
+                {% elif summary.streak %}
+                오늘 방문하거나 기록하면 {{ summary.streak + 1 }}일이 돼요.
+                {% else %}
+                오늘 도서관을 방문해 연속 기록을 시작해 보세요.
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 통계 -->
+    <div class="card-box stats">
+        <div><b>{{ stats.records }}</b><span>독서 기록</span></div>
+        <div><b>{{ stats.libraries }}<small style="font-size: 12px">/15</small></b><span>방문 도서관</span></div>
+        <div><b>{{ stats.likes }}</b><span>받은 공감</span></div>
+        <div><b>{{ earned_count }}<small style="font-size: 12px">/{{ badges|length }}</small></b><span>배지</span></div>
+    </div>
+
+    <!-- 활동 달력 -->
+    <div class="card-box">
+        <h2>활동 달력 <small>최근 5주</small></h2>
+        <div class="calendar">
+            {% for d in ['일', '월', '화', '수', '목', '금', '토'] %}<div class="dow">{{ d }}</div>{% endfor %}
+            {% for c in calendar %}
+            <div class="day {{ 'active' if c.active }} {{ 'future' if c.future }} {{ 'today' if c.today }}">
+                {% if not c.future %}{{ c.date.day }}{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 이번 시즌 순위 -->
+    <div class="card-box">
+        <h2>{{ season_label }} <small>종료까지 D-{{ days_left }}</small></h2>
+        {% for s in standings %}
+        <div class="standing" onclick="location.href='/rank?library=' + encodeURIComponent({{ s.library_name|tojson }}) + '&user_id={{ user.user_id }}'">
+            <span class="pos {{ 'top' if s.rank <= 3 }}">{% if s.rank == 1 %}<i class="fa-solid fa-crown"></i> {% endif %}{{ s.rank }}위</span>
+            <span class="name">{{ s.library_name }}</span>
+            <span class="pts">{{ "{:,}".format(s.points) }}P · {{ s.of }}명</span>
+        </div>
+        {% else %}
+        <div class="empty">이번 시즌 아직 활동이 없어요. 도서관을 방문해 순위에 올라 보세요!</div>
+        {% endfor %}
+    </div>
+
+    <!-- 배지 -->
+    <div class="card-box">
+        <h2>배지 <small>{{ earned_count }}개 획득</small></h2>
+        <div class="badges">
+            {% for b in badges|sort(attribute='earned', reverse=true) %}
+            <div class="badge-item {{ '' if b.earned else 'locked' }}" title="{{ b.desc }}">
+                <span data-badge="{{ b.code }}" data-earned="{{ 'true' if b.earned else 'false' }}" data-size="52"></span>
+                <div class="bname">{{ b.name }}</div>
+                {% if b.earned %}
+                <div class="bdesc">{{ b.earned_at.strftime('%Y.%m.%d') }}</div>
+                {% else %}
+                <div class="bdesc">{{ b.desc }}</div>
+                {% if b.goal > 1 %}
+                <div class="badge-bar"><span style="width: {{ (b.current / b.goal * 100)|int }}%"></span></div>
+                <div class="bdesc">{{ b.current }}/{{ b.goal }}</div>
+                {% endif %}
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 포인트 내역 -->
+    <div class="card-box" id="history">
+        <h2>포인트 내역 <small>최근 30개</small></h2>
+        {% for event, library_name in history %}
+        <div class="event {{ 'more' if loop.index > 5 }}">
+            <div>
+                {{ event.label }}
+                <small>{{ event.created_at.strftime('%m.%d %H:%M') }}{% if library_name and library_name not in event.label %} · {{ library_name }}{% endif %}</small>
+            </div>
+            <span class="plus">+{{ event.points }}P</span>
+        </div>
+        {% else %}
+        <div class="empty">아직 포인트 내역이 없어요.</div>
+        {% endfor %}
+        {% if history|length > 5 %}
+        <button class="btn btn-secondary btn-sm btn-block history-toggle" onclick="toggleHistory(this)">
+            더 보기 ({{ history|length - 5 }}개)
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- 포인트 규칙 -->
+    <div class="card-box">
+        <details>
+            <summary>포인트는 어떻게 쌓이나요?</summary>
+            <ul class="rules" style="margin-top: 10px">
+                <li>도서관 방문 인증 <b>+{{ game.VISIT_POINTS }}P</b> (도서관별 하루 1회)</li>
+                <li>처음 가 본 도서관 <b>+{{ game.EXPLORE_POINTS }}P</b></li>
+                <li>독서 기록 <b>+{{ game.RECORD_POINTS }}P</b> (하루 {{ game.RECORD_DAILY_LIMIT }}개까지)</li>
+                <li>내 기록이 받은 공감 <b>+{{ game.LIKE_RECEIVED_POINTS }}P</b></li>
+                <li>연속 활동 3일 <b>+30P</b>, 7일마다 <b>+100P</b></li>
+                <li>배지 획득 <b>+{{ game.BADGE_POINTS }}P</b></li>
+                <li>도서관 순위는 매달 1일에 새로 시작하고, 티어는 누적 포인트로 정해져요.</li>
+            </ul>
+        </details>
+    </div>
+
+    <button class="btn btn-danger btn-block" onclick="logout()">로그아웃</button>
+</div>
+<script src="../static/js/game.js"></script>
+<script>
+    function logout() {
+        if (!confirm("로그아웃 할까요?")) return;
+        ["token", "id", "user_id", "library_id"].forEach((key) => sessionStorage.removeItem(key));
+        location.href = "/";
+    }
+
+    function toggleHistory(btn) {
+        const open = document.getElementById("history").classList.toggle("open");
+        btn.textContent = open ? "접기" : "더 보기 ({{ history|length - 5 }}개)";
+    }
+</script>
+</body>
+</html>

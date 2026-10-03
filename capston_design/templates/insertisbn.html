@@ -1,100 +1,42 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ISBN 입력</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #f9f9f9;
-        }
-
-        .container {
-            width: 90%; /* 화면 너비의 90% */
-            max-width: 400px; /* 최대 너비 설정 */
-            padding: 20px;
-            background-color: #ffffff;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            text-align: center;
-        }
-
-        h1 {
-            font-size: 1.5rem;
-            margin-bottom: 20px;
-        }
-
-        form {
-            display: flex;
-            flex-direction: column;
-            gap: 15px; /* 요소 간의 간격 */
-        }
-
-        label {
-            font-size: 1rem;
-            text-align: left;
-        }
-
-        input[type="text"] {
-            width: 100%;
-            padding: 10px;
-            font-size: 1rem;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            box-sizing: border-box;
-        }
-
-        button {
-            padding: 10px;
-            font-size: 1rem;
-            color: #ffffff;
-            background-color: #007bff;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background-color: #0056b3;
-        }
-
-        /* 반응형 스타일 */
-        @media (max-width: 576px) {
-            h1 {
-                font-size: 1.25rem;
-            }
-
-            input[type="text"], button {
-                font-size: 0.9rem;
-                padding: 8px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>ISBN 입력</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../static/css/app.css">
+  <style>
+    body { background: var(--card); }
+    .hero { padding: 16px 0 24px; }
+    .hero h1 { font-size: 24px; }
+    .hero p { margin-top: 6px; color: var(--muted); }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <h1>ISBN 입력</h1>
+  <header class="app-bar">
+    <a class="icon-btn" href="/barcode" aria-label="바코드 스캔으로"><i class="fa-solid fa-chevron-left"></i></a>
+    <span class="title"></span>
+    <span class="actions"></span>
+  </header>
 
-        <!-- 에러 메시지를 팝업으로 표시 -->
-        {% if error %}
-        <script>
-            alert("{{ error }}");
-        </script>
-        {% endif %}
-
-        <form action="/submit-isbn" method="post">
-            <label for="isbn">ISBN 13자리 또는 책 제목을 입력</label>
-            <input type="text" id="isbn" name="isbn" value="{{ isbn if isbn else '' }}" required>
-            <button type="submit">제출</button>
-        </form>
+  <main class="page">
+    <div class="hero">
+      <h1>어떤 책을 읽었나요?</h1>
+      <p>책 뒷면의 ISBN 13자리를 입력해 주세요.</p>
     </div>
+
+    <form action="/submit-isbn" method="post">
+      <div class="field">
+        <label class="label" for="isbn">ISBN</label>
+        <input class="input" type="text" id="isbn" name="isbn" value="{{ isbn if isbn else '' }}"
+               inputmode="numeric" placeholder="978로 시작하는 13자리" enterkeyhint="search" autofocus required>
+        {% if error %}<p class="hint error">{{ error }}</p>{% endif %}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" style="margin-top: 20px">책 찾기</button>
+    </form>
+  </main>
 </body>
 </html>

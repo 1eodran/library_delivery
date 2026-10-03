@@ -4,3 +4,6 @@ chromedriver.exe
 ~$*
 desktop.ini
 captured_*.jpg
+
+# 원본 압축파일은 100MB를 넘어 GitHub에 못 올림 (조각 .001/.002로 저장)
+ChangwonLib_image/lib_image.zip

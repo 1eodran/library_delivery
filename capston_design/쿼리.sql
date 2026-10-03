@@ -31,40 +31,12 @@ CREATE TABLE user_record (
 );
 
 
--- 사용자 point --
--- total_points는 계산된 열로 자동 업데이트됨 (방문 100점, 독서 기록 10점, 좋아요 3점)
-CREATE TABLE user_library_points (
-    point_id INT AUTO_INCREMENT PRIMARY KEY,  -- 고유 포인트 ID
-    user_id INT NOT NULL,                     -- 사용자 ID (users 테이블 참조)
-    library_id INT NOT NULL,                  -- 도서관 ID (libraries 테이블 참조)
-    visit_count INT DEFAULT 0,                -- 방문 횟수
-    record_count INT DEFAULT 0,               -- 독서 기록 횟수
-    like_count INT DEFAULT 0,                 -- 좋아요 수
-    total_points INT AS (visit_count * 100 + record_count * 10 + like_count * 3) STORED, -- 총 포인트
-    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
-    FOREIGN KEY (library_id) REFERENCES libraries(library_id) ON DELETE CASCADE
-);
-
-
--- 도서관별 총 포인트 --
--- 레벨은 app.py에서 계산
--- 1레벨: 0 ~ 999 포인트
--- 2레벨: 1000 ~ 2999 포인트
--- 3레벨: 3000 ~ 5999 포인트
--- 4레벨: 6000 ~ 9999 포인트
--- 5레벨: 10000 포인트 이상
-CREATE TABLE library_total_points (
-    library_id INT PRIMARY KEY,       -- 도서관 ID (libraries 테이블 참조)
-    total_points INT DEFAULT 0,       -- 해당 도서관의 총 포인트
-    FOREIGN KEY (library_id) REFERENCES libraries(library_id) ON DELETE CASCADE
-);
-
-
 -- 공감(좋아요) 기록 --
 CREATE TABLE likes_record (
     like_id INT AUTO_INCREMENT PRIMARY KEY,  -- 고유 ID
     user_id INT NOT NULL,                    -- 사용자 ID (users 테이블 참조)
     record_id INT NOT NULL,                  -- 공감한 기록 ID (user_record 테이블 참조)
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP, -- 공감한 시간
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (record_id) REFERENCES user_record(record_id) ON DELETE CASCADE,
     UNIQUE (user_id, record_id)              -- 중복 방지: 같은 사용자가 같은 기록에 공감 못함
@@ -94,13 +66,49 @@ CREATE TABLE order_details (
 );
 
 
+-- 도서관 방문 인증 --
+CREATE TABLE library_visits (
+    visit_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,                          -- 사용자 ID (users 테이블 참조)
+    library_id INT NOT NULL,                       -- 도서관 ID (libraries 테이블 참조)
+    method VARCHAR(20) DEFAULT 'ocr',              -- ocr(사진 인증) / manual(직접 선택) / backfill(재계산 시 보충)
+    visited_at DATETIME DEFAULT CURRENT_TIMESTAMP, -- 방문 시간
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (library_id) REFERENCES libraries(library_id) ON DELETE CASCADE
+);
+
+
+-- 포인트 내역 --
+-- 포인트 규칙은 game.py, 티어·도서관 레벨·시즌 순위는 모두 이 테이블에서 계산
+CREATE TABLE point_events (
+    event_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,                          -- 포인트를 받은 사용자
+    library_id INT NULL,                           -- 도서관 시즌 포인트에 들어가는 도서관 (연속 활동·배지 보너스는 NULL)
+    kind VARCHAR(20) NOT NULL,                     -- visit / explore / record / like / streak / badge
+    points INT NOT NULL,
+    label VARCHAR(100) NOT NULL,                   -- 화면에 보여줄 설명
+    ref_id INT NULL,                               -- 관련 방문·기록·공감 ID
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX (created_at),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    FOREIGN KEY (library_id) REFERENCES libraries(library_id) ON DELETE CASCADE
+);
+
+
+-- 획득한 배지 --
+CREATE TABLE user_badges (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    badge_code VARCHAR(40) NOT NULL,               -- game.py의 BADGES 코드
+    earned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, badge_code),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+
 -- 초기 데이터 --
 INSERT INTO libraries (library_name) VALUES
     ('국립창원대도서관'), ('경남대표도서관'), ('상남도서관'), ('성산도서관'),
     ('진해도서관'), ('진해기적의도서관'), ('동부도서관'), ('마산회원도서관'),
     ('최윤덕도서관'), ('내서도서관'), ('고향의봄도서관'), ('중리초등복합시설도서관'),
     ('명곡도서관'), ('마산합포도서관'), ('창원중앙도서관');
-
-INSERT INTO library_total_points (library_id, total_points)
-SELECT library_id, 0
-FROM libraries;

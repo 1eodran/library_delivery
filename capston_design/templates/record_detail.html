@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>{{ record.title }} · 독서 기록</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../static/css/app.css">
+  <link rel="stylesheet" href="../static/css/game.css">
+  <style>
+    .book-head { display: flex; gap: 16px; align-items: flex-end; }
+    .book-head h1 { font-size: 20px; overflow-wrap: anywhere; }
+    .book-head .book-meta { margin-top: 4px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .writer { font-size: 14px; color: var(--muted); }
+    .writer b { color: var(--ink); }
+    .highlight {
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.6;
+      letter-spacing: -0.02em;
+      overflow-wrap: anywhere;
+      padding-left: 14px;
+      border-left: 3px solid var(--ink);
+    }
+    .memo { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; color: var(--ink-2); }
+    .section-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+    .like-big { min-height: 44px; }
+    .like-big.liked { background: var(--ink); color: #fff; }
+  </style>
+</head>
+<body>
+  <header class="app-bar">
+    <button class="icon-btn" onclick="goBack()" aria-label="뒤로"><i class="fa-solid fa-chevron-left"></i></button>
+    <span class="title">독서 기록</span>
+    <span class="actions" id="ownerActions" hidden>
+      <button class="icon-btn" onclick="goToUpdatePage()" aria-label="수정"><i class="fa-regular fa-pen-to-square"></i></button>
+      <button class="icon-btn" onclick="deleteRecord()" aria-label="삭제" style="color: var(--danger)"><i class="fa-regular fa-trash-can"></i></button>
+    </span>
+  </header>
+
+  <main class="page stack">
+    <input type="hidden" id="record_id" value="{{ record.record_id }}">
+
+    <section class="card">
+      <div class="book-head">
+        <img class="cover cover-lg" src="{{ record.image if record.image else '../static/imgfile/noimage.png' }}" alt="책 표지"
+             onerror="this.src='../static/imgfile/noimage.png'">
+        <div class="grow">
+          <h1>{{ record.title }}</h1>
+          <p class="book-meta">{{ record.author }}{% if record.publisher %} · {{ record.publisher }}{% endif %}</p>
+          <div class="tags">
+            {% if library_name %}<span class="chip"><i class="fa-solid fa-location-dot"></i>{{ library_name }}</span>{% endif %}
+            <span class="chip">{{ record.visit_date[:10] }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="writer"><b>{{ writer }}</b>님의 기록</p>
+      <div class="divider"></div>
+      <p class="section-label">인상 깊은 문구</p>
+      <p class="highlight">{{ record.highlight }}</p>
+      {% if record.memo %}
+      <p class="section-label" style="margin-top: 20px">메모</p>
+      <p class="memo">{{ record.memo }}</p>
+      {% endif %}
+    </section>
+
+    <div class="row">
+      <button class="btn btn-secondary like-big grow" id="likeBtn" onclick="likeRecord()">
+        <i class="fa-solid fa-heart"></i> 공감 <span id="likeCount" class="num">{{ record.likes or 0 }}</span>
+      </button>
+      {% if record.link %}
+      <a class="btn btn-outline like-big grow" href="{{ record.link }}" target="_blank" rel="noopener">
+        <i class="fa-solid fa-book-open"></i> 책 정보
+      </a>
+      {% endif %}
+    </div>
+  </main>
+
+  <script src="../static/js/game.js"></script>
+  <script>
+    const recordId = document.getElementById("record_id").value;
+    const loggedInUserId = sessionStorage.getItem("user_id");
+    const isOwner = loggedInUserId === "{{ record.user_id }}";
+    document.getElementById("ownerActions").hidden = !isOwner;
+    if (isOwner) document.getElementById("likeBtn").disabled = true;  // 내 기록에는 공감할 수 없다
+
+    function goToBoardPage() {
+      if (/^\d+$/.test(loggedInUserId || "")) {
+        window.location.href = `/board?user_id=${loggedInUserId}`;
+      } else {
+        window.location.href = "/";
+      }
+    }
+
+    function goBack() {
+      if (document.referrer && !document.referrer.includes("/contentwrite") && !document.referrer.includes("/boardupdate10")) {
+        history.back();
+      } else {
+        goToBoardPage();
+      }
+    }
+
+    function goToUpdatePage() {
+      window.location.href = `/boardupdate10?record_id=${encodeURIComponent(recordId)}`;
+    }
+
+    async function deleteRecord() {
+      if (!confirm("이 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.")) return;
+      try {
+        const response = await fetch(`/delete_record/${recordId}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+        });
+        if (response.ok) {
+          goToBoardPage();
+        } else {
+          const errorData = await response.json();
+          Game.toast(Game.escapeHtml(errorData.error || "삭제에 실패했습니다."), "notice");
+        }
+      } catch (error) {
+        Game.toast("서버와 통신 중 문제가 발생했습니다.", "notice");
+      }
+    }
+
+    async function likeRecord() {
+      if (!/^\d+$/.test(loggedInUserId || "")) {
+        window.location.href = "/login";
+        return;
+      }
+      const button = document.getElementById("likeBtn");
+      try {
+        const response = await fetch("/update_likes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ record_id: recordId, user_id: loggedInUserId }),
+        });
+        const data = await response.json();
+        if (response.ok) {
+          document.getElementById("likeCount").textContent = data.likes;
+          button.classList.add("liked");
+          Game.toast(Game.escapeHtml(data.message), "points");
+        } else {
+          Game.toast(Game.escapeHtml(data.error || "공감 반영에 실패했습니다."), "notice");
+        }
+      } catch (error) {
+        Game.toast("서버와 통신 중 문제가 발생했습니다.", "notice");
+      }
+    }
+  </script>
+</body>
+</html>

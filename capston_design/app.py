@@ -13,7 +13,7 @@ import pytesseract
 import difflib
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import os
 import sqlite3
 from geopy.distance import geodesic
@@ -23,6 +23,8 @@ from bs4 import BeautifulSoup
 
 from dotenv import load_dotenv
 load_dotenv()
+
+import game  # 포인트·티어·배지·시즌 규칙
 
 app = Flask(__name__)
 CORS(app)
@@ -74,26 +76,13 @@ class UserRecord(db.Model):
             "visit_date": self.visit_date.isoformat() if self.visit_date else None
         }
 
-class UserLibraryPoints(db.Model):
-    __tablename__ = 'user_library_points'
-    point_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete="CASCADE"), nullable=False)
-    library_id = db.Column(db.Integer, db.ForeignKey('libraries.library_id', ondelete="CASCADE"), nullable=False)
-    visit_count = db.Column(db.Integer, default=0)
-    record_count = db.Column(db.Integer, default=0)
-    like_count = db.Column(db.Integer, default=0)
-    
-     # MySQL 계산된 열 (읽기 전용)
-    total_points = db.column_property(
-        visit_count * 100 + record_count * 10 + like_count * 3
-    )
-
 class LikesRecord(db.Model):
     __tablename__ = 'likes_record'
     like_id = db.Column(db.Integer, primary_key=True, autoincrement=True)  # 고유 ID
     user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete="CASCADE"), nullable=False)  # 사용자 ID
     record_id = db.Column(db.Integer, db.ForeignKey('user_record.record_id', ondelete="CASCADE"), nullable=False)  # 공감한 기록 ID
-    
+    created_at = db.Column(db.DateTime, default=db.func.now())  # 공감한 시간
+
     # 중복 방지를 위한 Unique Constraint 설정
     __table_args__ = (db.UniqueConstraint('user_id', 'record_id', name='unique_user_record_like'),)
 
@@ -106,11 +95,34 @@ class LikesRecord(db.Model):
             "record_id": self.record_id
         }
     
-class LibraryTotalPoints(db.Model):
-    __tablename__ = 'library_total_points'
-    library_id = db.Column(db.Integer, primary_key=True)
-    total_points = db.Column(db.Integer, default=0)
-    db.ForeignKeyConstraint(['library_id'], ['libraries.library_id'], ondelete='CASCADE')
+#### 게임 요소 (포인트·배지) 관련 테이블
+class LibraryVisit(db.Model):
+    __tablename__ = 'library_visits'
+    visit_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='CASCADE'), nullable=False)
+    library_id = db.Column(db.Integer, db.ForeignKey('libraries.library_id', ondelete='CASCADE'), nullable=False)
+    method = db.Column(db.String(20), default='ocr')  # ocr(사진 인증) / manual(직접 선택)
+    visited_at = db.Column(db.DateTime, default=db.func.now())
+
+class PointEvent(db.Model):
+    """포인트가 쌓일 때마다 한 줄씩 기록. 티어·시즌·랭킹은 모두 이 테이블에서 계산한다."""
+    __tablename__ = 'point_events'
+    event_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='CASCADE'), nullable=False)
+    library_id = db.Column(db.Integer, db.ForeignKey('libraries.library_id', ondelete='CASCADE'), nullable=True)  # 도서관과 무관한 보너스는 NULL
+    kind = db.Column(db.String(20), nullable=False)  # visit / explore / record / like / streak / badge
+    points = db.Column(db.Integer, nullable=False)
+    label = db.Column(db.String(100), nullable=False)  # 화면에 보여줄 설명
+    ref_id = db.Column(db.Integer, nullable=True)  # 관련 기록·방문 ID
+    created_at = db.Column(db.DateTime, default=db.func.now(), index=True)
+
+class UserBadge(db.Model):
+    __tablename__ = 'user_badges'
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='CASCADE'), nullable=False)
+    badge_code = db.Column(db.String(40), nullable=False)
+    earned_at = db.Column(db.DateTime, default=db.func.now())
+    __table_args__ = (db.UniqueConstraint('user_id', 'badge_code', name='unique_user_badge'),)
 
 # 주문 및 결제 관련 테이블 모델 추가
 class Order(db.Model):
@@ -133,13 +145,198 @@ class OrderDetails(db.Model):
 # 데이터베이스 테이블 생성
 with app.app_context():
     db.create_all()
+    # create_all은 기존 테이블에 열을 추가하지 않으므로, 예전에 만든 likes_record에는 직접 추가
+    if 'created_at' not in [c['name'] for c in db.inspect(db.engine).get_columns('likes_record')]:
+        with db.engine.begin() as conn:
+            conn.execute(db.text("ALTER TABLE likes_record ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
+
+
+#### 게임 요소: 포인트·연속 활동·배지 지급
+def day_range(d):
+    start = datetime.combine(d, datetime.min.time())
+    return start, start + timedelta(days=1)
+
+def total_points(user_id):
+    return int(db.session.query(func.coalesce(func.sum(PointEvent.points), 0)).filter(PointEvent.user_id == user_id).scalar())
+
+def active_dates(user_id, until):
+    """도서관을 방문했거나 독서 기록을 남긴 날짜들"""
+    visits = db.session.query(func.date(LibraryVisit.visited_at)).filter(
+        LibraryVisit.user_id == user_id, LibraryVisit.visited_at <= until).distinct()
+    records = db.session.query(func.date(UserRecord.visit_date)).filter(
+        UserRecord.user_id == user_id, UserRecord.isbn != '', UserRecord.visit_date <= until).distinct()
+    return {d for (d,) in visits} | {d for (d,) in records}
+
+def badge_stats(user_id, until):
+    """배지 조건 판단용 통계 (until 시점까지의 활동만)"""
+    records = UserRecord.query.filter(UserRecord.user_id == user_id, UserRecord.isbn != '', UserRecord.visit_date <= until)
+    visits = LibraryVisit.query.filter(LibraryVisit.user_id == user_id, LibraryVisit.visited_at <= until)
+    return {
+        "records": records.count(),
+        "libraries": visits.with_entities(func.count(func.distinct(LibraryVisit.library_id))).scalar(),
+        "streak": game.current_streak(active_dates(user_id, until), until.date()),
+        "likes": LikesRecord.query.join(UserRecord, LikesRecord.record_id == UserRecord.record_id).filter(
+            UserRecord.user_id == user_id, LikesRecord.created_at <= until).count(),
+        "early_visits": visits.filter(func.hour(LibraryVisit.visited_at) < 9).count(),
+        "night_records": records.filter(func.hour(UserRecord.visit_date) >= 22).count(),
+        "orders": Order.query.filter(Order.user_id == user_id, Order.created_at <= until).count(),
+    }
+
+def apply_rules(user_id, kind, at, library_id=None, ref_id=None):
+    """활동 하나(visit / record / like / order)에 포인트·연속 활동 보너스·배지를 지급한다.
+    like는 공감을 받은 기록 작성자의 user_id로 호출한다. commit은 호출한 쪽에서 한다."""
+    before = game.tier_for(total_points(user_id))
+    rewards, notices, new_badges = [], [], []
+    day_start, day_end = day_range(at.date())
+    library = db.session.get(Library, library_id) if library_id else None
+
+    def give(event_kind, points, label, event_library_id=library_id):
+        db.session.add(PointEvent(user_id=user_id, library_id=event_library_id, kind=event_kind, points=points,
+                                  label=label, ref_id=ref_id, created_at=at))
+        db.session.flush()
+        rewards.append({"label": label, "points": points})
+
+    def has_event(event_kind, today_only=True, same_library=True):
+        q = PointEvent.query.filter(PointEvent.user_id == user_id, PointEvent.kind == event_kind)
+        if same_library:
+            q = q.filter(PointEvent.library_id == library_id)
+        if today_only:
+            q = q.filter(PointEvent.created_at >= day_start, PointEvent.created_at < day_end)
+        return q.first() is not None
+
+    if kind == 'visit':
+        if has_event('visit'):
+            notices.append("오늘은 이미 이 도서관의 방문 포인트를 받았어요.")
+        else:
+            give('visit', game.VISIT_POINTS, f"{library.library_name} 방문")
+        if not has_event('explore', today_only=False):
+            give('explore', game.EXPLORE_POINTS, f"새 도서관 탐험: {library.library_name}")
+    elif kind == 'record':
+        today_records = PointEvent.query.filter(PointEvent.user_id == user_id, PointEvent.kind == 'record',
+                                                PointEvent.created_at >= day_start, PointEvent.created_at < day_end).count()
+        if today_records < game.RECORD_DAILY_LIMIT:
+            give('record', game.RECORD_POINTS, "독서 기록")
+        else:
+            notices.append(f"독서 기록 포인트는 하루 {game.RECORD_DAILY_LIMIT}개까지 받을 수 있어요.")
+    elif kind == 'like':
+        give('like', game.LIKE_RECEIVED_POINTS, "받은 공감")
+
+    # 연속 활동 보너스 (방문·기록만 활동으로 인정, 하루 한 번)
+    if kind in ('visit', 'record'):
+        streak = game.streak_length(active_dates(user_id, at), at.date())
+        bonus = game.streak_bonus(streak)
+        if bonus and not has_event('streak', same_library=False):
+            give('streak', bonus, f"🔥 {streak}일 연속 활동", event_library_id=None)
+
+    owned = {b.badge_code for b in UserBadge.query.filter_by(user_id=user_id)}
+    for badge in game.badges_to_award(badge_stats(user_id, at), owned):
+        db.session.add(UserBadge(user_id=user_id, badge_code=badge["code"], earned_at=at))
+        give('badge', game.BADGE_POINTS, f"배지 획득: {badge['name']}", event_library_id=None)
+        new_badges.append({"code": badge["code"], "name": badge["name"], "desc": badge["desc"]})
+
+    points = total_points(user_id)
+    after = game.tier_for(points)
+    return {
+        "rewards": rewards,
+        "notices": notices,
+        "new_badges": new_badges,
+        "tier_up": after if after["rank"] > before["rank"] else None,
+        "tier": after,
+        "total_points": points,
+    }
+
+def rebuild_points():
+    """모든 활동을 시간 순서대로 다시 돌려 포인트·배지를 처음부터 계산한다."""
+    # 예전 방식의 '방문 기록'(ISBN 없는 독서 기록)은 방문 테이블로 대체되었으므로 삭제
+    removed = UserRecord.query.filter(UserRecord.isbn == '').delete()
+    # 방문 기록이 없는 독서 기록은 그날 그 도서관에 방문한 것으로 채운다
+    added = 0
+    for record in UserRecord.query.all():
+        start, _ = day_range(record.visit_date.date())
+        visited = LibraryVisit.query.filter(
+            LibraryVisit.user_id == record.user_id, LibraryVisit.library_id == record.library_id,
+            LibraryVisit.visited_at >= start, LibraryVisit.visited_at <= record.visit_date).first()
+        if not visited:
+            db.session.add(LibraryVisit(user_id=record.user_id, library_id=record.library_id, method='backfill',
+                                        visited_at=record.visit_date - timedelta(minutes=1)))
+            added += 1
+    PointEvent.query.delete()
+    UserBadge.query.delete()
+    db.session.commit()
+
+    activities = [(v.visited_at, 0, v.visit_id, v.user_id, 'visit', v.library_id) for v in LibraryVisit.query.all()]
+    activities += [(r.visit_date, 1, r.record_id, r.user_id, 'record', r.library_id) for r in UserRecord.query.all()]
+    activities += [(like.created_at, 2, like.like_id, record.user_id, 'like', record.library_id)
+                   for like, record in db.session.query(LikesRecord, UserRecord).join(
+                       UserRecord, LikesRecord.record_id == UserRecord.record_id)]
+    activities += [(o.created_at, 3, o.order_id, o.user_id, 'order', None) for o in Order.query.all()]
+    activities.sort(key=lambda a: (a[0], a[1], a[2]))
+    for at, _, ref_id, user_id, kind, library_id in activities:
+        apply_rules(user_id, kind, at, library_id, ref_id)
+    db.session.commit()
+    return {"removed_old_visit_records": removed, "backfilled_visits": added, "activities": len(activities),
+            "events": PointEvent.query.count(), "badges": UserBadge.query.count()}
+
+@app.cli.command('rebuild-points')
+def rebuild_points_command():
+    """flask --app app rebuild-points"""
+    print(rebuild_points())
+
+
+#### 게임 요소: 시즌·랭킹 조회
+def season_library_points(start, end):
+    rows = db.session.query(PointEvent.library_id, func.sum(PointEvent.points)).filter(
+        PointEvent.library_id.isnot(None), PointEvent.created_at >= start, PointEvent.created_at < end
+    ).group_by(PointEvent.library_id).all()
+    return {library_id: int(points) for library_id, points in rows}
+
+def season_ranking(library_id, start, end):
+    """[(user_id, 시즌 포인트)] 높은 순"""
+    total = func.sum(PointEvent.points)
+    rows = db.session.query(PointEvent.user_id, total).filter(
+        PointEvent.library_id == library_id, PointEvent.created_at >= start, PointEvent.created_at < end
+    ).group_by(PointEvent.user_id).order_by(desc(total), PointEvent.user_id).all()
+    return [(user_id, int(points)) for user_id, points in rows]
+
+def user_totals(user_ids):
+    rows = db.session.query(PointEvent.user_id, func.sum(PointEvent.points)).filter(
+        PointEvent.user_id.in_(user_ids)).group_by(PointEvent.user_id).all()
+    return {user_id: int(points) for user_id, points in rows}
+
+def past_champions(library_id, seasons=6):
+    """이 도서관의 지난 시즌 1위 (최근 순)"""
+    first_event = db.session.query(func.min(PointEvent.created_at)).filter(PointEvent.library_id == library_id).scalar()
+    champions = []
+    start, _ = game.season_range(date.today())
+    for _ in range(seasons):
+        start = game.previous_season_start(start)
+        if not first_event or start < game.season_range(first_event)[0]:
+            break
+        ranking = season_ranking(library_id, start, game.season_range(start)[1])
+        if ranking:
+            user = db.session.get(User, ranking[0][0])
+            champions.append({"season": game.season_label(start), "id": user.id, "user_id": user.user_id,
+                              "points": ranking[0][1]})
+    return champions
+
+def profile_summary(user_id):
+    """화면 상단 칩 등에 쓰는 요약 (티어·포인트·연속 활동)"""
+    now = datetime.now()
+    dates = active_dates(user_id, now)
+    points = total_points(user_id)
+    return {"total_points": points, "tier": game.tier_for(points),
+            "streak": game.current_streak(dates, now.date()), "active_today": now.date() in dates}
 
 
 #### ISBN 13자리 추출 -> 카카오 책 검색 API
 KAKAO_REST_API_KEY = os.environ['KAKAO_REST_API_KEY']
 
+book_info_cache = {}  # 게시판·랭킹에서 같은 책을 반복 조회하지 않도록 성공한 결과만 저장
+
 # ISBN 인식 및 책 정보 조회 함수
 def get_book_info(isbn):
+    if isbn in book_info_cache:
+        return book_info_cache[isbn]
     url = "https://dapi.kakao.com/v3/search/book"
     headers = {"Authorization": f"KakaoAK {KAKAO_REST_API_KEY}"}
     params = {"query": isbn, "target": "isbn"}
@@ -149,7 +346,7 @@ def get_book_info(isbn):
         documents = response.json().get("documents")
         if documents:
             data = documents[0]
-            return {
+            book_info_cache[isbn] = {
                 "title": data.get("title"),
                 "link": data.get("url"),
                 "image": data.get("thumbnail"),
@@ -157,6 +354,7 @@ def get_book_info(isbn):
                 "publisher": data.get("publisher"),
                 "isbn": data.get("isbn", "").split()[-1],  # "10자리 13자리" 중 13자리
             }
+            return book_info_cache[isbn]
     else:
         print(f"카카오 API 요청 실패: {response.status_code}")
     return None
@@ -317,7 +515,7 @@ def scan_library():
 
 #### 도서관 혼잡도, 방문 유저 채크인
 # 도서관 위치 데이터
-libraries = [
+LIBRARY_POSITIONS = [
     {"position": {"lat": 35.2460769, "lng": 128.6910017}, "content": "국립창원대도서관"},
     {"position": {"lat": 35.249278, "lng": 128.682592}, "content": "경남대표도서관"},
     {"position": {"lat": 35.2138254, "lng": 128.6953575}, "content": "상남도서관"},
@@ -326,17 +524,18 @@ libraries = [
     {"position": {"lat": 35.1524669, "lng": 128.6675415}, "content": "진해도서관"},
     {"position": {"lat": 35.1561894, "lng": 128.7063156}, "content": "진해기적의도서관"},
     {"position": {"lat": 35.1000314, "lng": 128.8171678}, "content": "동부도서관"},
-    {"position": {"lat": 35.2246279, "lng": 128.573569}, "content": "최윤덕도서관"},
+    {"position": {"lat": 35.2246279, "lng": 128.573569}, "content": "마산회원도서관"},
     {"position": {"lat": 35.2327253, "lng": 128.5012807}, "content": "내서도서관"},
     {"position": {"lat": 35.3227295, "lng": 128.5798893}, "content": "최윤덕도서관"},
     {"position": {"lat": 35.2566599, "lng": 128.6184846}, "content": "고향의봄도서관"},
     {"position": {"lat": 35.2556674, "lng": 128.5202443}, "content": "중리초등복합시설도서관"},
     {"position": {"lat": 35.25321, "lng": 128.6484426}, "content": "명곡도서관"},
-    {"position": {"lat": 35.183104, "lng": 128.5628597}, "content": "마산합포도서관"}
+    {"position": {"lat": 35.183104, "lng": 128.5628597}, "content": "마산합포도서관"},
 ]
 
 # 사용자 위치 데이터 (user_id와 함께 관리)
 user_locations = {}
+LOCATION_TTL = timedelta(minutes=10)  # 이 시간 동안 위치 보고가 없으면 도서관을 떠난 것으로 본다
 
 @app.route('/check-congestion', methods=['POST'])
 def check_congestion():
@@ -349,13 +548,16 @@ def check_congestion():
     if not user_lat or not user_lng or not user_id:
         return jsonify({"error": "위치 정보와 사용자 ID가 제공되지 않았습니다."}), 400
 
-    # 사용자 위치 업데이트
-    user_locations[user_id] = {"lat": user_lat, "lng": user_lng}
+    # 사용자 위치 업데이트 후 오래된 위치 정리
+    now = datetime.now()
+    user_locations[user_id] = {"lat": user_lat, "lng": user_lng, "seen": now}
+    for uid in [uid for uid, loc in user_locations.items() if now - loc["seen"] > LOCATION_TTL]:
+        del user_locations[uid]
 
     # 특정 도서관 혼잡도 계산
     congestion_data = []
 
-    for library in libraries:
+    for library in LIBRARY_POSITIONS:
         if library_name and library['content'] != library_name:
             continue  # 필터링된 도서관이 아닌 경우 건너뛰기
 
@@ -363,17 +565,10 @@ def check_congestion():
         nearby_users = 0
 
         # 도서관 범위 안에 있는 사용자 수 계산
-        to_remove = []
-        for uid, user_location in user_locations.items():
+        for user_location in user_locations.values():
             distance = geodesic((user_location['lat'], user_location['lng']), library_location).meters
             if distance <= 100:
                 nearby_users += 1
-            else:
-                to_remove.append(uid)  # 범위를 벗어난 사용자 추적
-
-        # 범위를 벗어난 사용자 제거
-        for uid in to_remove:
-            del user_locations[uid]
 
         # 혼잡도 수준 결정
         if nearby_users > 50:
@@ -392,81 +587,31 @@ def check_congestion():
 
     return jsonify(congestion_data)
 
-# 도서관 방문시 포인트(위치기반)
-@app.route('/check_visit', methods=['POST'])
-def check_visit():
-    data = request.get_json()
+# 도서관 방문 인증 (library.html에서 사진 인증 또는 직접 선택 후 호출)
+@app.route('/api/visit', methods=['POST'])
+def api_visit():
+    data = request.get_json() or {}
     user_id = data.get('user_id')
     library_id = data.get('library_id')
+    method = data.get('method', 'ocr')
 
-    if not user_id or not library_id:
-        return jsonify({"error": "user_id와 library_id는 필수입니다."}), 400
+    if not str(user_id).isdigit() or not db.session.get(User, int(user_id)):
+        return jsonify({"error": "로그인이 필요합니다."}), 401
+    if not db.session.get(Library, library_id):
+        return jsonify({"error": "도서관 정보가 올바르지 않습니다."}), 400
 
     try:
-        # 포인트 레코드 조회 또는 생성
-        points_record = UserLibraryPoints.query.filter_by(user_id=user_id, library_id=library_id).first()
-        is_new_record = False
-
-        if not points_record:
-            # 새 사용자 포인트 레코드 생성 (방문 카운트는 여기서 증가하지 않음)
-            points_record = UserLibraryPoints(
-                user_id=user_id,
-                library_id=library_id,
-                visit_count=1, #첫 방문 시 바로 1로
-                record_count=0,
-                like_count=0,
-            )
-            db.session.add(points_record)
-            db.session.commit()  # 먼저 커밋하여 초기 상태 저장
-            is_new_record = True
-
-        # 오늘 날짜 확인
-        today = datetime.now().date()
-        today_start = datetime.combine(today, datetime.min.time())
-        today_end = datetime.combine(today, datetime.max.time())
-
-        # 오늘 해당 도서관에 이미 방문했는지 확인
-        visit_record = UserRecord.query.filter(
-            UserRecord.user_id == user_id,
-            UserRecord.library_id == library_id,
-            UserRecord.visit_date.between(today_start, today_end)
-        ).first()
-
-        # 오늘 이미 방문한 경우 포인트 업데이트 중단 (204 상태 반환)
-        if visit_record:
-            return '', 204
-
-        # 새로운 방문 기록 추가
-        new_visit = UserRecord(
-            user_id=user_id,
-            library_id=library_id,
-            isbn="",
-            highlight="",
-            memo="도서관 방문 기록"
-        )
-        db.session.add(new_visit)
-
-        # 포인트 업데이트: 기존 레코드일 때만 포인트 증가
-        if not is_new_record:
-            points_record.visit_count += 1
-
-        # 최종 커밋
+        now = datetime.now()
+        visit = LibraryVisit(user_id=int(user_id), library_id=library_id, method=method, visited_at=now)
+        db.session.add(visit)
+        db.session.flush()
+        result = apply_rules(int(user_id), 'visit', now, library_id, visit.visit_id)
         db.session.commit()
-
-        # 사용자 이름과 도서관 이름 가져오기
-        user = User.query.filter_by(user_id=user_id).first()
-        library = Library.query.filter_by(library_id=library_id).first()
-
-        return jsonify({
-            "message": f"{user.username} 사용자 {library.library_name} 방문 +100 points",
-            "visit_count": points_record.visit_count,
-            "total_points": points_record.total_points
-        }), 200
-
+        return jsonify(result), 200
     except Exception as e:
         db.session.rollback()
-        print(f"Error occurred: {e}")
-        return jsonify({"error": "방문 확인 중 오류가 발생했습니다."}), 500
+        print(f"방문 인증 중 오류: {e}")
+        return jsonify({"error": "방문 인증 중 오류가 발생했습니다."}), 500
 
 
 #### 회원가입, 로그인 데이터처리
@@ -582,25 +727,28 @@ def add_user_record():
     highlight = data.get('highlight', '')
     memo = data.get('memo', '')
 
+    if not db.session.get(Library, library_id):
+        return jsonify({"error": "도서관 인증을 먼저 해주세요."}), 400
+
     try:
+        now = datetime.now()
         new_record = UserRecord(
-            user_id=user_id,  
+            user_id=user_id,
             library_id=library_id,
             isbn=isbn,
             highlight=highlight,
-            memo=memo
+            memo=memo,
+            visit_date=now
         )
         db.session.add(new_record)
+        db.session.flush()
+        result = apply_rules(user_id, 'record', now, library_id, new_record.record_id)
         db.session.commit()
-        
-        # 새로 추가된 기록의 record_id 반환
-        most_recent_record = UserRecord.query.order_by(desc(UserRecord.visit_date)).first()
-        if not most_recent_record:
-            return jsonify({"error": "기록이 존재하지 않습니다."}), 404
 
         return jsonify({
             "message": "독서 기록이 성공적으로 추가되었습니다.",
-            "record_id": most_recent_record.record_id
+            "record_id": new_record.record_id,
+            **result
         }), 201
         
     except Exception as e:
@@ -614,9 +762,8 @@ def board():
     
     # user_id 가져오기
     user_id = request.args.get('user_id')  # URL에서 user_id 가져오기
-    print('user_id:'+user_id)
-    if not user_id:
-        return jsonify({"error": "로그인이 필요합니다."}), 401
+    if not user_id or not user_id.isdigit():
+        return redirect('/login')
 
     # user_id로 user_record 테이블에서 해당 데이터 가져오기
     records = UserRecord.query.filter_by(user_id=user_id).all()
@@ -639,69 +786,39 @@ def board():
 
             # user 테이블에서 user_id에 해당하는 사용자 정보 가져오기
     user = User.query.filter_by(user_id=user_id).first()
-    id_from_user_table = user.id if user else None  # 사용자 아이디 가져오기
-    
+    if not user:
+        return redirect('/')
+
     # 결과를 HTML로 렌더링
-    return render_template('board.html', records_bookinfos_data=records_bookinfos_data, id=id_from_user_table)
+    return render_template('board.html', records_bookinfos_data=records_bookinfos_data, id=user.id,
+                           owner_id=user.user_id, summary=profile_summary(user.user_id))
 
 
 #### 독서기록 상세조회 및 수정
 # 특정 독서 기록 상세 조회 - 10,11 나중에 통합
 @app.route('/boardcontent10', methods=['GET'])
-def board_content():
-    # 쿼리 파라미터에서 record_id 가져오기
-    record_id = request.args.get('record_id')  # GET 요청에서는 request.args 사용
-
-    if not record_id:
-        return jsonify({"error": "record_id가 제공되지 않았습니다."}), 400
-
-    # record_id로 user_record에서 데이터 가져오기
-    record = UserRecord.query.filter_by(record_id=record_id).first()
-    if not record:
-        return jsonify({"error": "해당 record_id에 대한 데이터를 찾을 수 없습니다."}), 404
-
-        # ISBN으로 책 정보 조회
-    book_info = get_book_info(record.isbn)
-    if not book_info:
-        return jsonify({"error": "해당 ISBN에 대한 책 정보를 찾을 수 없습니다."}), 404
-
-    # record와 책 정보를 병합
-    record_with_info = {
-        **record.to_dict(),  # 기존 record 정보를 딕셔너리로 변환
-        **book_info          # 책 정보 추가
-    }
-
-    # 결과를 HTML로 렌더링
-    return render_template('boardcontent10.html', record=record_with_info)
-
 @app.route('/boardcontent11', methods=['GET'])
-def board_content11():
-    # 쿼리 파라미터에서 record_id 가져오기
-    record_id = request.args.get('record_id')  # GET 요청에서는 request.args 사용
-
+def board_content():
+    """독서 기록 상세 (내 기록·다른 사람 기록 모두). 수정·삭제 버튼은 작성자에게만 보인다."""
+    record_id = request.args.get('record_id')
     if not record_id:
         return jsonify({"error": "record_id가 제공되지 않았습니다."}), 400
 
-    # record_id로 user_record에서 데이터 가져오기
     record = UserRecord.query.filter_by(record_id=record_id).first()
     if not record:
         return jsonify({"error": "해당 record_id에 대한 데이터를 찾을 수 없습니다."}), 404
 
-        # ISBN으로 책 정보 조회
     book_info = get_book_info(record.isbn)
     if not book_info:
         return jsonify({"error": "해당 ISBN에 대한 책 정보를 찾을 수 없습니다."}), 404
 
-    # record와 책 정보를 병합
-    record_with_info = {
-        **record.to_dict(),  # 기존 record 정보를 딕셔너리로 변환
-        **book_info          # 책 정보 추가
-    }
+    record_with_info = {**record.to_dict(), **book_info}
+    writer = db.session.get(User, record.user_id)
+    library = db.session.get(Library, record.library_id)
+    return render_template('record_detail.html', record=record_with_info,
+                           writer=writer.id if writer else None,
+                           library_name=library.library_name if library else None)
 
-    # 결과를 HTML로 렌더링
-    return render_template('boardcontent11.html', record=record_with_info)
-
-# 독서기록 수정 페이지
 @app.route('/boardupdate10')
 def board_update():
     # 쿼리 파라미터에서 record_id 가져오기
@@ -763,335 +880,179 @@ def delete_record(record_id):
         db.session.rollback()
         return jsonify({"error": str(e)}), 500
     
-#### 포인트 관련 기능
-# 사용자 포인트 업데이트
-@app.route('/update_points', methods=['POST'])
-def update_points():
-    data = request.get_json()
-    print("Received Points Update Data:", data)  # 요청 데이터 출력
-
-    print(data)  # 요청 데이터 확인
-    
-    user_id = data.get('user_id')
-    library_id = data.get('library_id')
-    visit_increment = data.get('visit_increment', 0)
-    record_increment = data.get('record_increment', 0)
-    like_increment = data.get('like_increment', 0)
-    
-
-    if not user_id or not library_id:
-        return jsonify({"error": "user_id와 library_id는 필수입니다."}), 400
-
-    try:
-        # 포인트 레코드 조회 또는 생성
-        points_record = UserLibraryPoints.query.filter_by(user_id=user_id, library_id=library_id).first()
-        if not points_record:
-            points_record = UserLibraryPoints(
-                user_id=user_id,
-                library_id=library_id,
-                visit_count=0,
-                record_count=0,
-                like_count=0,
-            )
-            db.session.add(points_record)
-
-        # 오늘 날짜 생성
-        today = datetime.now().date()
-        print(today)
-        
-        # user_record에서 library_id와 오늘 날짜가 같은 레코드 존재 여부 확인
-        record_count = UserRecord.query.filter(
-            UserRecord.library_id == library_id,
-            UserRecord.user_id == user_id,
-            UserRecord.visit_date.cast(db.DATE) == today  # visit_date를 DATE 형식으로 변환하여 비교
-        ).count()
-
-        print(record_count)
-        
-        # None 값을 기본값 0으로 초기화
-        points_record.visit_count = points_record.visit_count or 0
-        points_record.record_count = points_record.record_count or 0
-        points_record.like_count = points_record.like_count or 0
-
-        if record_count <2: #먼저 등록을 하고 count를 하기 때문에 2로 설정
-            # 포인트 값 업데이트
-            points_record.visit_count += 1
-            points_record.record_count += record_increment
-            points_record.like_count += like_increment
-
-            db.session.commit()
-            
-        else:
-            points_record.visit_count += visit_increment
-            points_record.record_count += record_increment
-            points_record.like_count += like_increment
-            db.session.commit()
-        #
-        # library_total_points 업데이트
-        library_total_points = LibraryTotalPoints.query.filter_by(library_id=library_id).first()
-        if not library_total_points:
-            library_total_points = LibraryTotalPoints(
-                library_id=library_id,
-                total_points=0
-            )
-            db.session.add(library_total_points)
-
-        # 해당 도서관의 total_points 재계산
-        total_points = db.session.query(
-            func.sum(UserLibraryPoints.total_points)
-        ).filter(UserLibraryPoints.library_id == library_id).scalar()
-
-        library_total_points.total_points = total_points or 0
-        db.session.commit()
-
-
-        return jsonify({
-            "message": "포인트가 성공적으로 업데이트되었습니다.",
-            "user_id": user_id,
-            "library_id": library_id,
-            "total_points": points_record.total_points,
-            "library_total_points": library_total_points.total_points
-        }), 200
-
-
-    except Exception as e:
-        db.session.rollback()
-        print(f"Error occurred: {e}")
-        return jsonify({"error": "포인트 업데이트에 실패했습니다."}), 500
-    
-# 독서 공감(좋아요) 처리   
+#### 포인트·랭킹 기능
+# 독서 공감(좋아요): 포인트는 공감을 받은 기록 작성자에게 간다
 @app.route('/update_likes', methods=['POST'])
 def update_likes():
-    data = request.get_json()
+    data = request.get_json() or {}
     record_id = data.get('record_id')
-    user_id = data.get('user_id')  # 요청 데이터에서 user_id 가져오기
+    user_id = data.get('user_id')
 
-    # 요청 데이터 검증
-    if not record_id or not user_id:
-        return jsonify({"error": "record_id와 user_id를 제공해주세요."}), 400
+    if not record_id or not str(user_id).isdigit():
+        return jsonify({"error": "로그인이 필요합니다."}), 400
+
+    record = db.session.get(UserRecord, record_id)
+    if not record:
+        return jsonify({"error": "해당 기록을 찾을 수 없습니다."}), 404
+    if record.user_id == int(user_id):
+        return jsonify({"error": "내 기록에는 공감할 수 없어요."}), 400
+    if LikesRecord.query.filter_by(user_id=user_id, record_id=record_id).first():
+        return jsonify({"error": "이미 공감한 기록입니다."}), 400
 
     try:
-        # 이미 공감한 기록인지 확인
-        existing_like = LikesRecord.query.filter_by(user_id=user_id, record_id=record_id).first()
-        if existing_like:
-            return jsonify({"error": "이미 공감한 기록입니다."}), 400
-
-        # 공감할 기록 조회
-        record = UserRecord.query.filter_by(record_id=record_id).first()
-        if not record:
-            return jsonify({"error": "해당 기록을 찾을 수 없습니다."}), 404
-
-        # 공감 수 증가
-        record.likes += 1
-
-        # 공감 기록 추가
-        new_like = LikesRecord(user_id=user_id, record_id=record_id)
-        db.session.add(new_like)
-        db.session.commit()  # DB에 반영
-
-        # `/update_points` API 호출을 통한 포인트 업데이트
-        response = app.test_client().post('/update_points', json={
-            "user_id": user_id,
-            "library_id": record.library_id,
-            "like_increment": 1  # 공감 증가
-        })
-
-        if response.status_code != 200:
-            db.session.rollback()  # 문제가 생기면 롤백
-            return jsonify({"error": "포인트 업데이트 중 문제가 발생했습니다."}), 500
-
-        # 결과 데이터 파싱
-        response_data = response.get_json()
-        return jsonify({
-            "message": "공감이 반영되었습니다.(상대 사용자 +3points)",
-            "likes": record.likes,
-            "total_points": response_data.get("total_points", 0)
-        }), 2001
-
+        now = datetime.now()
+        record.likes = (record.likes or 0) + 1
+        like = LikesRecord(user_id=user_id, record_id=record_id, created_at=now)
+        db.session.add(like)
+        db.session.flush()
+        apply_rules(record.user_id, 'like', now, record.library_id, like.like_id)
+        db.session.commit()
+        return jsonify({"message": f"공감했어요! 작성자에게 +{game.LIKE_RECEIVED_POINTS}P", "likes": record.likes}), 200
     except Exception as e:
         db.session.rollback()
-        print(f"Error occurred: {e}")
-        return jsonify({"error": f"서버 에러: {str(e)}"}), 500
-
-# 특정 사용자의 해당 도서관 내 랭킹을 계산하는 함수
-def get_user_rank(user_id, library_id):
-    # 해당 도서관의 랭킹 데이터를 가져오기 (총 포인트 기준 정렬)
-    ranking_data = UserLibraryPoints.query.filter_by(library_id=library_id).order_by(desc(UserLibraryPoints.total_points)).all()
-
-    # 랭킹을 계산하기 위한 리스트 생성
-    rank_list = []
-    for idx, record in enumerate(ranking_data):
-        rank_list.append({
-            "rank": idx + 1,
-            "user_id": record.user_id,
-            "points": record.total_points
-        })
-
-    # 현재 사용자의 순위를 찾아 반환
-    user_rank = next((item["rank"] for item in rank_list if item["user_id"] == user_id), None)
-
-    return user_rank if user_rank else len(rank_list) + 1  # 사용자가 리스트에 없으면 마지막 순위 부여
+        print(f"공감 처리 중 오류: {e}")
+        return jsonify({"error": "공감 처리 중 오류가 발생했습니다."}), 500
 
 
-#### 도서관별 랭킹 페이지 - rank.html
-# 도서관별 사용자 랭킹
+#### 도서관별 시즌 랭킹 페이지 - rank.html
 @app.route('/rank', methods=['GET'])
 def rank_page():
-    library_name = request.args.get('library', None)
-    user_id = request.args.get('user_id')  # 로그인한 사용자의 user_id (쿼리스트링으로 전달)
-
-    if not library_name:
-        return jsonify({"error": "도서관 이름이 제공되지 않았습니다."}), 400
-
-    # 도서관 이름으로 library_id 찾기
-    library = Library.query.filter_by(library_name=library_name).first()
+    library_name = request.args.get('library')
+    library = Library.query.filter_by(library_name=library_name).first() if library_name else None
     if not library:
-        return jsonify({"error": "해당 도서관 이름이 존재하지 않습니다."}), 404
+        return jsonify({"error": "해당 도서관이 존재하지 않습니다."}), 404
 
-    library_id = library.library_id
+    today = date.today()
+    start, end = game.season_range(today)
+    library_points = season_library_points(start, end).get(library.library_id, 0)
 
-     # 도서관 총 포인트 가져오기
-    library_total_points = LibraryTotalPoints.query.filter_by(library_id=library_id).first()
-    total_points = library_total_points.total_points if library_total_points else 0
+    ranking = season_ranking(library.library_id, start, end)
+    users = {u.user_id: u for u in User.query.filter(User.user_id.in_([uid for uid, _ in ranking]))}
+    totals = user_totals(list(users))
+    rank_list = [{"rank": i + 1, "user_id": uid, "id": users[uid].id, "points": points,
+                  "tier": game.tier_for(totals.get(uid, 0))}
+                 for i, (uid, points) in enumerate(ranking)]
 
-     # 레벨 및 Progress Bar 계산
-    levels = [(0, 1000), (1001, 3000), (3001, 6000), (6001, 10000), (10001, float('inf'))]
-    level = next(idx + 1 for idx, (min_p, max_p) in enumerate(levels) if min_p <= total_points <= max_p)
-    current_level_min = levels[level - 1][0]
-    next_level_max = levels[level - 1][1]
-    
-    
-    # 현재 레벨에서의 포인트 범위 계산
-    current_level_min = levels[level - 1][0]
-    max_points_in_level = levels[level - 1][1]
-    
-    progress_percent = ((total_points - current_level_min) / (next_level_max - current_level_min)) * 100
+    # 이 도서관의 서평 (최근 순)
+    records = UserRecord.query.filter(UserRecord.library_id == library.library_id, UserRecord.isbn != '') \
+        .order_by(desc(UserRecord.visit_date)).all()
+    writers = {u.user_id: u.id for u in User.query.filter(User.user_id.in_({r.user_id for r in records}))}
+    reviews = []
+    for record in records:
+        book_info = get_book_info(record.isbn)
+        if book_info:
+            reviews.append({**record.to_dict(), **book_info, "id": writers.get(record.user_id)})
 
-    # 랭킹 데이터를 가져오기
-    ranking_data = UserLibraryPoints.query.filter_by(library_id=library_id).order_by(desc(UserLibraryPoints.total_points)).all()
-    # user_id로 users 테이블에서 아이디(id) 가져오기
-
-    
-    # 랭킹 데이터 준비
-    rank_list = []
-
-    for idx, record in enumerate(ranking_data):
-        # user 테이블에서 user_id에 해당하는 사용자 정보 가져오기
-        user = User.query.filter_by(user_id=record.user_id).first()
-        user_id_from_user_table = user.id if user else None  # 사용자 아이디 가져오기
-        user_obj = User.query.filter_by(user_id=record.user_id).first()
-        # 랭킹 데이터 구성
-        rank_list.append({
-            "rank": idx + 1,
-            "user_id": record.user_id,
-            "id": user_id_from_user_table,  # 사용자 테이블의 아이디 (또는 None)
-            "points": record.total_points,
-            "username": user_obj.username,         # 사용자 이름
-        })
-
-    # 해당 도서관의 모든 서평 가져오기
-    user_records = UserRecord.query.filter_by(library_id=library_id).all()
-    all_user_records_data = [record.to_dict() for record in user_records]
-
-    # 책 정보 포함된 데이터 준비
-    all_user_records_bookinfos_data = []
-    for record in all_user_records_data:
-        isbn = record.get("isbn")
-        user_id = record.get("user_id")  # user_id 가져오기
-    
-        # user_id로 users 테이블에서 아이디(id) 가져오기
-        user = User.query.filter_by(user_id=user_id).first()
-        user_id_from_user_table = user.id if user else None  # 아이디 가져오기
-
-        if isbn:
-            book_info = get_book_info(isbn)  # 책 정보를 가져오는 함수
-            if book_info:
-                record_with_info = {**record, **book_info, "id": user_id_from_user_table}
-                all_user_records_bookinfos_data.append(record_with_info)
-    
-    # 현재 사용자의 랭킹 가져오기
-    user_rank = get_user_rank(int(user_id), library_id) if user_id else None
-
-    # 로그인한 사용자의 순위와 포인트 조회 (computed column total_points 사용)
-    user_points = 0
-    user_rank = None
-    user_name = None
-    if user_id:
-        try:
-            user_rank = next((item["rank"] for item in rank_list if item["user_id"] == int(user_id)), None)
-            user_points_record = UserLibraryPoints.query.filter_by(user_id=int(user_id), library_id=library_id).first()
-            if user_points_record:
-                user_points = user_points_record.total_points
-
-            # user_id로 사용자 이름 조회 (users 테이블의 username)
-            user_obj = User.query.filter_by(user_id=int(user_id)).first()
-            if user_obj:
-                user_name = user_obj.username
-        except Exception as e:
-            print(f"사용자 포인트 조회 중 오류 발생: {e}")
+    # 로그인한 사용자의 이번 시즌 순위
+    me = None
+    user_id = request.args.get('user_id', type=int)
+    user = db.session.get(User, user_id) if user_id else None
+    if user:
+        mine = next((r for r in rank_list if r["user_id"] == user_id), None)
+        me = {"id": user.id, "user_id": user_id, "of": len(rank_list),
+              "rank": mine["rank"] if mine else None,
+              "points": mine["points"] if mine else 0,
+              "gap": rank_list[mine["rank"] - 2]["points"] - mine["points"] if mine and mine["rank"] > 1 else None,
+              **profile_summary(user_id)}
 
     return render_template(
         'rank.html',
         library_name=library.library_name,
-        level=level,
-        total_points=total_points,
-        max_points_in_level=max_points_in_level,
-        progress_percent=int(progress_percent),
+        season_label=game.season_label(start),
+        days_left=game.season_days_left(today),
+        level=game.library_level(library_points),
+        library_points=library_points,
         rank_list=rank_list,
-        all_user_records_bookinfos_data=all_user_records_bookinfos_data,
-        user_rank=user_rank,  # 현재 사용자의 랭킹 추가
-        user_points=user_points,
-        user_id=user_id,  # 템플릿에 로그인한 user_id도 넘김
-        user_name=user_name  # 사용자 이름 (username)
+        reviews=reviews,
+        me=me,
+        champions=past_champions(library.library_id),
     )
 
-#### 도서관 혼잡도
-# 도서관 포인트 지도 데이터 반환
-@app.route('/update_points_json', methods=['GET'])
-def update_points_json():
-    # 기존 JSON 데이터
-    new_points = [
-        {"position": {"lat": 35.2460769, "lng": 128.6910017}, "content": "국립창원대도서관"},
-        {"position": {"lat": 35.249278, "lng": 128.682592}, "content": "경남대표도서관"},
-        {"position": {"lat": 35.2138254, "lng": 128.6953575}, "content": "상남도서관"},
-        {"position": {"lat": 35.2021394, "lng": 128.7077471}, "content": "성산도서관"},
-        {"position": {"lat": 35.2334942, "lng": 128.6790201}, "content": "창원중앙도서관"},
-        {"position": {"lat": 35.1524669, "lng": 128.6675415}, "content": "진해도서관"},
-        {"position": {"lat": 35.1561894, "lng": 128.7063156}, "content": "진해기적의도서관"},
-        {"position": {"lat": 35.1000314, "lng": 128.8171678}, "content": "동부도서관"},
-        {"position": {"lat": 35.2246279, "lng": 128.573569}, "content": "마산회원도서관"},
-        {"position": {"lat": 35.2327253, "lng": 128.5012807}, "content": "내서도서관"},
-        {"position": {"lat": 35.3227295, "lng": 128.5798893}, "content": "최윤덕도서관"},
-        {"position": {"lat": 35.2566599, "lng": 128.6184846}, "content": "고향의봄도서관"},
-        {"position": {"lat": 35.2556674, "lng": 128.5202443}, "content": "중리초등복합시설도서관"},
-        {"position": {"lat": 35.25321, "lng": 128.6484426}, "content": "명곡도서관"},
-        {"position": {"lat": 35.183104, "lng": 128.5628597}, "content": "마산합포도서관"},
-    ]
-    updated_points = []
 
-    for point in new_points:
-        library_name = point['content']
+#### 내 정보 (티어·연속 활동·배지·포인트 내역) - profile.html
+@app.route('/profile')
+def profile_page():
+    user_id = request.args.get('user_id', type=int)
+    user = db.session.get(User, user_id) if user_id else None
+    if not user:
+        return redirect('/login')
 
-        # `libraries` 테이블에서 `library_id` 가져오기
-        library = Library.query.filter_by(library_name=library_name).first()
+    now = datetime.now()
+    today = now.date()
+    start, end = game.season_range(today)
 
-        if library:
-            library_id = library.library_id
+    stats = badge_stats(user_id, now)
+    owned = {b.badge_code: b.earned_at for b in UserBadge.query.filter_by(user_id=user_id)}
+    badges = game.badge_progress(stats, owned)
 
-            # `library_total_points` 테이블에서 `total_points` 가져오기
-            total_points_record = LibraryTotalPoints.query.filter_by(library_id=library_id).first()
-            total_points = total_points_record.total_points if total_points_record else 0
+    history = db.session.query(PointEvent, Library.library_name) \
+        .outerjoin(Library, PointEvent.library_id == Library.library_id) \
+        .filter(PointEvent.user_id == user_id) \
+        .order_by(desc(PointEvent.created_at), desc(PointEvent.event_id)).limit(30).all()
 
-            # 기존 JSON에 `variable` 값을 `total_points`로 설정
-            point['variable'] = total_points
-            updated_points.append(point)
-        else:
-            # 도서관이 존재하지 않는 경우
-            point['variable'] = None
-            updated_points.append(point)
+    # 이번 시즌 내가 포인트를 쌓은 도서관별 순위
+    standings = []
+    my_library_ids = db.session.query(PointEvent.library_id).filter(
+        PointEvent.user_id == user_id, PointEvent.library_id.isnot(None),
+        PointEvent.created_at >= start, PointEvent.created_at < end).distinct()
+    for (library_id,) in my_library_ids:
+        ranking = season_ranking(library_id, start, end)
+        position = next(i for i, (uid, _) in enumerate(ranking) if uid == user_id)
+        standings.append({"library_name": db.session.get(Library, library_id).library_name,
+                          "rank": position + 1, "of": len(ranking), "points": ranking[position][1]})
+    standings.sort(key=lambda s: (s["rank"], -s["points"]))
 
-    # JSON 반환
-    return jsonify(updated_points)
+    # 최근 5주 활동 달력 (일요일 시작)
+    dates = active_dates(user_id, now)
+    first_day = today - timedelta(days=(today.weekday() + 1) % 7 + 28)
+    calendar = [{"date": d, "active": d in dates, "future": d > today, "today": d == today}
+                for d in (first_day + timedelta(days=i) for i in range(35))]
+
+    return render_template(
+        'profile.html',
+        user=user,
+        summary=profile_summary(user_id),
+        stats=stats,
+        badges=badges,
+        earned_count=len(owned),
+        history=history,
+        standings=standings,
+        season_label=game.season_label(start),
+        days_left=game.season_days_left(today),
+        calendar=calendar,
+        game=game,
+    )
+
+# 화면 상단 칩용 요약
+@app.route('/api/me')
+def api_me():
+    user_id = request.args.get('user_id', type=int)
+    if not user_id or not db.session.get(User, user_id):
+        return jsonify({"error": "로그인이 필요합니다."}), 401
+    return jsonify(profile_summary(user_id))
+
+
+#### 지도 데이터: 도서관별 이번 시즌 포인트·레벨·1위
+@app.route('/api/map', methods=['GET'])
+def api_map():
+    start, end = game.season_range(date.today())
+    points = season_library_points(start, end)
+    libraries_by_name = {l.library_name: l for l in Library.query.all()}
+    result = []
+    for item in LIBRARY_POSITIONS:
+        library = libraries_by_name.get(item["content"])
+        if not library:
+            continue
+        library_points = points.get(library.library_id, 0)
+        ranking = season_ranking(library.library_id, start, end)
+        result.append({
+            **item,
+            "points": library_points,
+            "level": game.library_level(library_points)["level"],
+            "top_user": db.session.get(User, ranking[0][0]).id if ranking else None,
+        })
+    return jsonify(result)
+
 
 #### 도서관사업소 자료검색 웹크롤링
 @app.route('/searchlibchangwon', methods=['GET', 'POST'])
@@ -1170,7 +1131,7 @@ def submit_order():
 
     try:
         # 주문 저장
-        new_order = Order(user_id=user_id, address=address)  # user_id를 저장
+        new_order = Order(user_id=user_id, address=address, created_at=datetime.now())  # user_id를 저장
         db.session.add(new_order)
         db.session.flush()  # 주문 ID 생성 (책 저장 실패 시 주문도 함께 취소되도록 commit은 마지막에)
 
@@ -1186,8 +1147,9 @@ def submit_order():
             )
             db.session.add(new_order_detail)
 
+        result = apply_rules(int(user_id), 'order', new_order.created_at, ref_id=new_order.order_id)  # 첫 배달 배지
         db.session.commit()
-        return jsonify({"message": "주문이 완료되었습니다.", "order_id": new_order.order_id}), 201
+        return jsonify({"message": "주문이 완료되었습니다.", "order_id": new_order.order_id, **result}), 201
 
     except Exception as e:
         db.session.rollback()
@@ -1261,36 +1223,6 @@ def return_request():
     return jsonify({"message": "반납 신청이 완료되었습니다.", "loan_status": order_detail.loan_status}), 200
 
 
-#### 1등 유저 건물 위에 띄워주기
-# 1위 유저 정보 받기
-@app.route('/get_top_user', methods=['GET'])
-def get_top_user():
-    library_name = request.args.get('library', None)
-    if not library_name:
-        return jsonify({"error": "도서관 이름이 제공되지 않았습니다."}), 400
-
-    # 도서관 이름으로 library_id 찾기
-    library = Library.query.filter_by(library_name=library_name).first()
-    if not library:
-        return jsonify({"error": "해당 도서관 이름이 존재하지 않습니다."}), 404
-
-    library_id = library.library_id
-
-    # 순위표에서 1위 유저 찾기
-    top_user = UserLibraryPoints.query.filter_by(library_id=library_id).order_by(desc(UserLibraryPoints.total_points)).first()
-
-    if not top_user:
-        return jsonify({"message": "해당 도서관에 유저 데이터가 없습니다."}), 200
-
-    # 유저의 상세 정보 가져오기
-    user = User.query.filter_by(user_id=top_user.user_id).first()
-    return jsonify({
-        "user_id": user.id,
-        "points": top_user.total_points,
-    })
-
-
-
 #### 화면 라우트
 # HTML 렌더링
 @app.route('/')
@@ -1308,10 +1240,6 @@ def join():
     return render_template('join.html')
 
 # /독서 기록 
-@app.route('/rank')
-def rank():
-    return render_template('rank.html')  
-
 @app.route('/barcode')
 def barcode():
     return render_template('barcode.html')

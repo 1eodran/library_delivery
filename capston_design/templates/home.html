@@ -1,535 +1,368 @@
 <!DOCTYPE html>
 <html lang="ko">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link href="../static/css/homestyle.css" rel="stylesheet" />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
-      integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    />
-    <title>배달도서관</title>
-  </head>
-  <body>
-    <div id="sidebar"> 
-      <img src="../static/imgfile/logo.jpg" id="logoimg" style="margin-bottom: 500px" />
-      <div id="div1">
-        <div id="button-container">
-          <button onclick="GotoLogin()">
-            <i class="fa-solid fa-right-to-bracket"></i>
-            <b> 로그인</b>
-          </button>
-          <button onclick="GotoJoin()">
-            <i class="fa-solid fa-file-signature"></i><b> 회원가입</b>
-          </button>
-        </div>
-      </div>
-      <div id="div2">
-        <div id="button-container2">
-          <button onclick="deleteToken()" id="logout_button">
-            <i class="fa-solid fa-right-from-bracket"></i>
-            <b>로그아웃</b>
-          </button>
-          <button onclick="GotoSearchLibChangwon()">
-            <i class="fa-solid fa-truck-fast" style="margin-right: 5px"></i>
-            <b>도서배달</b>
-          </button>
-          <button onclick="GotoBoard()">
-            <i class="fa-solid fa-book"></i>
-            <b>독서기록</b>
-          </button>
-        </div>
-      </div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>배달도서관</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="../static/css/app.css" />
+  <link rel="stylesheet" href="../static/css/game.css" />
+  <style>
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none; /* 지도를 끌 때 페이지가 당겨지거나 새로고침되지 않게 */
+      --glass: rgba(255, 255, 255, 0.5); /* 지도 위 버튼은 다른 화면보다 더 투명하게 */
+    }
+    #meChip {
+      border: none;
+      background: var(--glass); /* game.css의 흰 배경보다 우선 */
+    }
+    #map {
+      position: fixed;
+      inset: 0;
+    }
+    .top {
+      position: fixed;
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .top > * {
+      pointer-events: auto;
+    }
+    .brand-pill {
+      padding: 7px 14px 7px 7px;
+      border-radius: 999px;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+    .brand-text small {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0;
+      color: var(--muted);
+      text-align: right;
+    }
+    .dock {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      z-index: 10;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 8px;
+      border-radius: 24px;
+    }
+    .dock-nav {
+      display: flex;
+      gap: 4px;
+    }
+    .dock-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 9px 0 7px;
+      border: none;
+      border-radius: 18px;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 120ms var(--ease-out), background-color 120ms;
+    }
+    .dock-item i {
+      font-size: 19px;
+    }
+    .dock-item:active {
+      transform: scale(0.94);
+      background: rgba(0, 0, 0, 0.06);
+    }
+    .dock-item.primary {
+      background: var(--ink);
+      color: #fff;
+    }
+    .dock-item.primary:active {
+      background: #333;
+    }
+    .dock-auth {
+      display: flex;
+      gap: 8px;
+    }
+    .dock-auth .btn {
+      flex: 1;
+    }
+    .dock-tagline {
+      padding: 6px 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+    }
+    .locate {
+      position: fixed;
+      right: 12px;
+      bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+      z-index: 10;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      font-size: 17px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .dock-item:hover {
+        background: rgba(0, 0, 0, 0.05);
+      }
+      .dock-item.primary:hover {
+        background: #2a2a2a;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="top">
+    <a href="/" class="brand brand-pill glass" aria-label="배달도서관 홈">
+      <img src="../static/img/logo-mark.svg" alt="" />
+      <span class="brand-text">배달도서관<small>in 창원</small></span>
+    </a>
+    <a id="meChip" class="game-chip glass" hidden></a>
+  </div>
+
+  <button class="icon-btn glass locate" id="locateBtn" aria-label="내 위치로 이동">
+    <i class="fa-solid fa-location-crosshairs"></i>
+  </button>
+
+  <!-- 로그인 상태 -->
+  <nav class="dock glass" id="dockUser" hidden>
+    <div class="dock-nav">
+      <button class="dock-item primary" onclick="location.href='/library'">
+        <i class="fa-solid fa-pen"></i>기록하기
+      </button>
+      <button class="dock-item" onclick="goWithUser('/board')">
+        <i class="fa-solid fa-book"></i>독서기록
+      </button>
+      <button class="dock-item" onclick="location.href='/searchlibchangwon'">
+        <i class="fa-solid fa-truck-fast"></i>도서배달
+      </button>
+      <button class="dock-item" onclick="goWithUser('/profile')">
+        <i class="fa-solid fa-user"></i>내 정보
+      </button>
     </div>
+  </nav>
 
-    <!-- 메시지 표시 영역 추가 -->
-    <div id="visitMessage" style="
-    display: none;
-    position: fixed;
-    top: 80px;
-    left: 50%;
-    transform: translateX(-50%);
-    background-color: #119fbf;
-    color: white;
-    padding: 15px 20px;
-    width: 80%;              /* 가로 길이 설정 */
-    max-width: 800px;        /* 최대 너비 설정 */
-    text-align: center;      /* 중앙 정렬 */
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    font-weight: bold;
-    z-index: 9999;
-    "></div>
+  <!-- 로그아웃 상태 -->
+  <div class="dock glass" id="dockGuest" hidden>
+    <p class="dock-tagline">읽은 만큼 우리 동네 도서관이 자라요</p>
+    <div class="dock-auth">
+      <a class="btn btn-secondary" href="/join">회원가입</a>
+      <a class="btn btn-primary" href="/login">로그인</a>
+    </div>
+  </div>
 
-
-    <div id="map"></div>
-    <!-- 카카오 맵 API 불러오기 -->
-    <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=06e7b4179396df774a51c0bfbf8d73c2"></script>
-    <script>
-      document.body.addEventListener(
-        "touchstart",
-        function (e) {
-          if (e.touches.length > 1 || e.targetTouches.length > 1) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-          }
-        },
-        { passive: false }
-      );
-    
-      var isMobile = window.matchMedia(
-        "screen and (min-width: 360px) and (min-height: 740px)"
-      ).matches;
-    
-      // 카카오 맵 초기화
-      var mapContainer = document.getElementById("map"),
-        mapOption = {
-          center: new kakao.maps.LatLng(35.2334942, 128.6790201), // 지도 중심좌표
-          level: isMobile ? 10 : 8, // 줌 레벨
-        };
-    
-      var map = new kakao.maps.Map(mapContainer, mapOption); // 지도 생성
-    
-      const markers = [];
-      const overlays = []; // CustomOverlay를 저장할 배열 추가
-    
-      // JSON 데이터를 가져오기
-      async function fetchUpdatedPoints() {
-        try {
-          const response = await fetch("/update_points_json");
-          if (!response.ok) throw new Error("데이터를 불러올 수 없습니다.");
-          const updatedPoints = await response.json();
-          return updatedPoints;
-        } catch (error) {
-          console.error("데이터 가져오기 실패:", error);
-          return [];
-        }
-      }
-    
-      // 변수 값에 따른 아이콘 결정 함수
-      function getIconByVariable(value) {
-        if (value <= 1000) {
-          return { src: "../static/imgfile/lv1.png", size: new kakao.maps.Size(46, 46) };
-        } else if (value <= 3000) {
-          return { src: "../static/imgfile/lv2_new.png", size: new kakao.maps.Size(60, 60) };
-        } else if (value <= 6000) {
-          return { src: "../static/imgfile/lv3.png", size: new kakao.maps.Size(75, 75) };
-        } else if (value <= 10000) {
-          return { src: "../static/imgfile/lv4.png", size: new kakao.maps.Size(80, 80) };
-        } else {
-          return { src: "../static/imgfile/lv5_new.png", size: new kakao.maps.Size(93, 93) };
-        }
-      }
-    
-      // value에 따른 텍스트 옆 이미지 선택 함수
-      function getIconOverlayByValue(value) {
-        let iconSrc = "";
-        if (value <= 1000) {
-          iconSrc = "../static/imgfile/bronze.png"; // bronze 이미지
-        } else if (value <= 3000) {
-          iconSrc = "../static/imgfile/silver.png"; // silver 이미지
-        } else if (value <= 6000) {
-          iconSrc = "../static/imgfile/gold.png"; // gold 이미지
-        } else if (value <= 10000) {
-          iconSrc = "../static/imgfile/platinum.png"; // platinum 이미지
-        } else {
-          iconSrc = "../static/imgfile/diamond.png"; // diamond 이미지
-        }
-        return { src: iconSrc }; // 이미지 경로 반환
-      }
-    
-      // 마커와 오버레이 업데이트
-      function updateMarkers(new_points, defaultImage, showOverlay) {
-        clearMarkers();
-        clearOverlays();
-
-        new_points.forEach(async (point) => {
-          const iconData = defaultImage
-            ? { src: defaultImage, size: new kakao.maps.Size(50, 50) }
-            : getIconByVariable(point.variable); // lv1~lv5 아이콘 선택
-
-          const newMarkerImage = new kakao.maps.MarkerImage(iconData.src, iconData.size);
-
-          // 마커 생성
-          const marker = new kakao.maps.Marker({
-            position: new kakao.maps.LatLng(point.position.lat, point.position.lng),
-            image: newMarkerImage,
-          });
-
-          marker.setMap(map);
-          markers.push(marker);
-
-          // 마커 클릭 이벤트
-          kakao.maps.event.addListener(marker, "click", function () {
-            window.location.href = `/rank?library=${encodeURIComponent(point.content)}`;
-          });
-
-          // 텍스트와 이미지를 함께 표시하는 CustomOverlay
-          if (showOverlay) {
-            const iconOverlay = getIconOverlayByValue(point.variable);
-
-            const textOverlay = new kakao.maps.CustomOverlay({
-              position: new kakao.maps.LatLng(point.position.lat, point.position.lng),
-              content: `
-                <div style="
-                  display: inline-flex;
-                  align-items: center;
-                  background-color: white;
-                  padding: 5px 10px;
-                  border-radius: 8px;
-                  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-                  position: relative;
-                  top: 15px;
-                ">
-                  <img src="${iconOverlay.src}" 
-                      style="width: 18px; height: 18px; margin-right: 5px;" alt="Icon" />
-                  <span style="font-size: 12px; color: blue;">
-                    ${point.content}
-                  </span>
-                </div>
-              `,
-              map: map,
-            });
-            overlays.push(textOverlay);
-
-            // 1위 유저 정보 가져오기
-            try {
-              const topUserResponse = await fetch(`/get_top_user?library=${encodeURIComponent(point.content)}`);
-              const topUserData = await topUserResponse.json();
-
-              if (topUserData.user_id) {
-                // 1위 유저 이름 오버레이 추가 (도서관 이름과 동일한 타이밍)
-                const topUserOverlay = new kakao.maps.CustomOverlay({
-                  position: new kakao.maps.LatLng(point.position.lat, point.position.lng),
-                  content: `
-                    <div style="
-                      background: rgba(255, 255, 255, 0.9);
-                      padding: 5px 10px;
-                      border-radius: 8px;
-                      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-                      font-size: 18px;
-                      font-weight: bold;
-                      color: #333;
-                      text-align: center;
-                      position: relative;
-                      top: -90px; /* 건물 위쪽으로 띄우기 */
-                    ">
-                      🏆1st.${topUserData.user_id}
-                    </div>
-                  `,
-                  map: map,
-                });
-
-                overlays.push(topUserOverlay);
-              }
-            } catch (error) {
-              console.error("1위 유저 정보를 가져오는 중 오류 발생:", error);
-            }
-          }
-        });
-  }
-
-    
-      // 마커와 오버레이 초기화
-      function clearMarkers() {
-        markers.forEach((marker) => marker.setMap(null));
-        markers.length = 0;
-      }
-    
-      function clearOverlays() {
-        overlays.forEach((overlay) => overlay.setMap(null));
-        overlays.length = 0;
-      }
-    
-      // 데이터 가져오고 지도 업데이트
-      async function initMap() {
-        const new_points = await fetchUpdatedPoints();
-        updateMarkers(new_points, "../static/imgfile/book1.png", false); // 기본 텍스트 숨긴 상태
-    
-        // 줌 레벨 변경 이벤트
-        kakao.maps.event.addListener(map, "zoom_changed", function () {
-          const currentZoomLevel = map.getLevel();
-    
-          if (currentZoomLevel > 8) {
-            updateMarkers(new_points, "../static/imgfile/book1.png", false);
-          } else if (7 < currentZoomLevel && currentZoomLevel <= 8) {
-            updateMarkers(new_points, null, false);
-          } else if (currentZoomLevel <= 7) {
-            updateMarkers(new_points, null, true);
-          }
-        });
-      }
-    
-      initMap();
-    </script>
-    
-    <script>
-      let token = sessionStorage.getItem("token");
-      if (token === null) {
-        div1.style.display = "block"; // 로그아웃 상태
-        div2.style.display = "none";
-      } else {
-        div1.style.display = "none"; // 로그인 상태
-        div2.style.display = "block";
-      }
-
-      function deleteToken() {
-        if (confirm("로그아웃 할까요?")) {
-          sessionStorage.removeItem("token"); // 토큰 제거
-          window.location.href = "/"; // 홈으로 이동
-        }
-      }
-
-      function GotoLogin() {
-        window.location.href = "/login"; // 로그인 페이지로 이동
-      }
-
-      function GotoJoin() {
-        window.location.href = "/join"; // 회원가입 페이지로 이동
-      }
-
-      function GotoSearchLibChangwon() {
-        window.location.href = "/searchlibchangwon"; // 도서배달 페이지로 이동
-      }
-
-      // GoToRank 함수
-      function GoToRank(libraryName) {
-        if (libraryName) {
-          // 예: 랭킹 페이지로 이동
-          window.location.href = `/rank?library=${encodeURIComponent(libraryName)}`;
-        } else {
-          alert("도서관 이름이 전달되지 않았습니다.");
-        }
-      }
-
-      function GotoBoard() {
-        const userId = sessionStorage.getItem('user_id'); // 세션에서 user_id 가져오기
-        if (userId) {
-          window.location.href = `/board?user_id=${userId}`; // user_id를 URL 매개변수로 추가
-        } else {
-          alert("로그인이 필요합니다.");
-        }
-      }
-
-      async function fetchUserLocationAndCongestion() {
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(async (position) => {
-            const userLat = position.coords.latitude;
-            const userLng = position.coords.longitude;
-
-            try {
-              const response = await fetch('/check-congestion', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ lat: userLat, lng: userLng }),
-              });
-
-              if (response.ok) {
-                const congestionData = await response.json();
-                updateCongestionDisplay(congestionData);
-              } else {
-                console.error("혼잡도 데이터를 가져오는 중 오류 발생:", response.statusText);
-              }
-            } catch (error) {
-              console.error("서버 통신 오류:", error);
-            }
-          });
-        } else {
-          alert("위치 정보를 지원하지 않는 브라우저입니다.");
-        }
-      }
-
-      // 혼잡도 정보를 화면에 표시
-      function updateCongestionDisplay(congestionData) {
-        const congestionElement = document.getElementById("congestionInfo");
-        if (congestionElement) {
-          congestionElement.innerHTML = congestionData
-            .map((lib) => `<div>${lib.name}: ${lib.congestion_level}</div>`)
-            .join("");
-        }
-      }
-
-      // 페이지 로드 시 위치 정보 가져오기
-      window.onload = fetchUserLocationAndCongestion;
-
-
-
-    </script>
-    <script>
-  // 고유 사용자 ID 생성 및 관리
-  function getUserId() {
-    let userId = sessionStorage.getItem("user_id");
-    if (!userId) {
-      userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      sessionStorage.setItem("user_id", userId);
-    }
-    return userId;
-  }
-
-  async function fetchUserLocationAndCongestion() {
-    const userId = getUserId();
-
-    if (navigator.geolocation) {
-      navigator.geolocation.watchPosition(async (position) => {
-        const userLat = position.coords.latitude;
-        const userLng = position.coords.longitude;
-
-        try {
-          const response = await fetch('/check-congestion', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user_id: userId, lat: userLat, lng: userLng }),
-          });
-
-          if (response.ok) {
-            const congestionData = await response.json();
-            updateCongestionDisplay(congestionData);
-          } else {
-            console.error("혼잡도 데이터를 가져오는 중 오류 발생:", response.statusText);
-          }
-        } catch (error) {
-          console.error("서버 통신 오류:", error);
-        }
-      });
-    } else {
-      alert("위치 정보를 지원하지 않는 브라우저입니다.");
-    }
-  }
-
-  function updateCongestionDisplay(congestionData) {
-    const congestionElement = document.getElementById("congestionInfo");
-    if (congestionElement) {
-      congestionElement.innerHTML = congestionData
-        .map((lib) => `<div>${lib.name}: ${lib.congestion_level} (${lib.nearby_users}명)</div>`)
-        .join("");
-    }
-  }
-
-  // 페이지 로드 시 위치 정보 가져오기
-  window.onload = fetchUserLocationAndCongestion;
-</script>
-
-<script>
-  // 방문 확인 및 메시지 표시 함수
-  async function checkVisitAndDisplayMessage() {
+  <script src="../static/js/game.js"></script>
+  <script src="//dapi.kakao.com/v2/maps/sdk.js?appkey=06e7b4179396df774a51c0bfbf8d73c2"></script>
+  <script>
+    const loggedIn = sessionStorage.getItem("token") !== null;
     const userId = sessionStorage.getItem("user_id");
-    const libraryId = 1;  // 예시로 설정한 도서관 ID, 실제 구현에서는 동적으로 할당 필요
+    const dock = document.getElementById(loggedIn ? "dockUser" : "dockGuest");
+    dock.hidden = false;
+    if (loggedIn) Game.renderChip(document.getElementById("meChip"));
 
-    try {
-      const response = await fetch('/check_visit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: userId, library_id: libraryId }),
-      });
+    // 하단 바 높이만큼 위에 둘 요소들 (내 위치 버튼, 카카오 로고·축척)
+    const dockTop = () => window.innerHeight - dock.getBoundingClientRect().top;
+    document.getElementById("locateBtn").style.bottom = `${dockTop() + 12}px`;
 
-      if (response.ok) {
-        const data = await response.json();
-
-        // 방문 성공 메시지를 표시
-        showVisitMessage(data.message);
+    // 카카오 지도 로고는 약관상 가려지면 안 되므로 하단 바 위로 올린다
+    function liftCopyright() {
+      const logo = [...document.querySelectorAll("#map img")].find((img) => /m_bi|logo/.test(img.src));
+      let box = logo && logo.parentElement;
+      while (box && box.parentElement && box.parentElement.id !== "map" && getComputedStyle(box).position !== "absolute") {
+        box = box.parentElement;
       }
-    } catch (error) {
-      console.error("방문 확인 중 오류 발생:", error);
+      if (box && box.id !== "map") box.style.bottom = `${dockTop() + 8}px`;
     }
-  }
 
-  // 메시지 표시 함수
-  function showVisitMessage(message) {
-    const messageElement = document.getElementById("visitMessage");
-    messageElement.textContent = message;
-    messageElement.style.display = "block";
+    function goWithUser(path) {
+      if (!/^\d+$/.test(userId || "")) {
+        location.href = "/login";
+        return;
+      }
+      location.href = `${path}?user_id=${userId}`;
+    }
 
-    // 일정 시간 후 메시지 숨기기
-    setTimeout(() => {
-      messageElement.style.display = "none";
-    }, 6000);  // 6초 후 메시지 숨김
-  }
+    // 지도 위 핀치 줌이 페이지 확대로 번지지 않게
+    document.body.addEventListener("touchstart", (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
 
-  // 페이지 로드 시 방문 확인 실행
-  window.onload = function () {
-    fetchUserLocationAndCongestion();  // 기존 위치 정보 가져오기 함수
-    checkVisitAndDisplayMessage();     // 방문 확인 및 메시지 표시 함수 호출
-  };
-</script>
+    // ---------- 지도 ----------
+    const map = new kakao.maps.Map(document.getElementById("map"), {
+      center: new kakao.maps.LatLng(35.2334942, 128.6790201),
+      level: window.innerWidth < 600 ? 9 : 8,
+    });
+    const markers = [];
+    const overlays = [];
 
-<script>
-  // 사용자 마커 변수 추가
-  let userLocationMarker = null;
-  // 최초 중심 이동 여부를 체크하는 변수 추가
-  let initialCenterSet = false;
+    async function fetchLibraries() {
+      try {
+        const response = await fetch("/api/map");
+        if (!response.ok) throw new Error("데이터를 불러올 수 없습니다.");
+        return await response.json();
+      } catch (error) {
+        console.error("데이터 가져오기 실패:", error);
+        return [];
+      }
+    }
 
-  // 사용자 위치를 지도에 표시하는 함수
-  function showUserLocationOnMap(lat, lng) {
-    console.log(`사용자 위치: (${lat}, ${lng})`);
-
-    if (!userLocationMarker) {
-      // 최초에만 사용자 마커를 생성
-      const markerImage = new kakao.maps.MarkerImage(
-        "/static/imgfile/location.png",  // 사용자 아이콘 경로
-        new kakao.maps.Size(30, 30)       // 아이콘 크기 조정
+    // 도서관 레벨이 높을수록 건물이 커진다
+    function buildingMarkerImage(level, compact) {
+      const size = compact ? 34 : 40 + level * 8;
+      return new kakao.maps.MarkerImage(
+        Game.svgDataUri(Game.buildingIcon(level, size)),
+        new kakao.maps.Size(size, size),
+        { offset: new kakao.maps.Point(size / 2, size - 2) }
       );
+    }
 
-      userLocationMarker = new kakao.maps.Marker({
-        position: new kakao.maps.LatLng(lat, lng),
-        image: markerImage,
-        map: map,  // 마커를 지도에 추가
-        zIndex: 9999          // 사용자 마커를 최상단에 위치시킴
+    function rankUrl(libraryName) {
+      const query = /^\d+$/.test(userId || "") ? `&user_id=${userId}` : "";
+      return `/rank?library=${encodeURIComponent(libraryName)}${query}`;
+    }
+
+    function clearAll() {
+      markers.forEach((m) => m.setMap(null));
+      overlays.forEach((o) => o.setMap(null));
+      markers.length = 0;
+      overlays.length = 0;
+    }
+
+    function updateMarkers(libraries, compact, showOverlay) {
+      clearAll();
+      libraries.forEach((lib) => {
+        const position = new kakao.maps.LatLng(lib.position.lat, lib.position.lng);
+        const marker = new kakao.maps.Marker({ position, image: buildingMarkerImage(lib.level, compact) });
+        marker.setMap(map);
+        markers.push(marker);
+        kakao.maps.event.addListener(marker, "click", () => { location.href = rankUrl(lib.content); });
+
+        if (!showOverlay) return;
+        const top = lib.top_user
+          ? `<div style="font-size:11px;color:#3a3a3c;margin-top:1px;">👑 ${Game.escapeHtml(lib.top_user)}</div>`
+          : `<div style="font-size:11px;color:#8e8e93;margin-top:1px;">1위 자리가 비어 있어요</div>`;
+        overlays.push(new kakao.maps.CustomOverlay({
+          position,
+          yAnchor: 0,
+          map,
+          content: `
+            <div onclick="location.href='${rankUrl(lib.content)}'" style="
+              cursor:pointer; margin-top:4px; padding:6px 10px; border-radius:12px; background:#fff;
+              box-shadow:0 4px 14px rgba(0,0,0,.14); text-align:center; white-space:nowrap;
+              font-family:'Pretendard Variable',Pretendard,sans-serif; letter-spacing:-0.02em;">
+              <div style="font-size:12px;font-weight:700;color:#111;">${Game.escapeHtml(lib.content)}</div>
+              <div style="font-size:11px;color:#8e8e93;">Lv${lib.level} · ${lib.points.toLocaleString()}P</div>
+              ${top}
+            </div>`,
+        }));
+      });
+    }
+
+    // 멀리서는 작은 건물, 가까이서는 레벨별 건물, 더 가까이서는 이름과 1위까지
+    function renderByZoom(libraries) {
+      const zoom = map.getLevel();
+      if (zoom > 8) updateMarkers(libraries, true, false);
+      else if (zoom > 7) updateMarkers(libraries, false, false);
+      else updateMarkers(libraries, false, true);
+    }
+
+    kakao.maps.event.addListener(map, "tilesloaded", liftCopyright);
+
+    // ---------- 창원시 경계 + 지도 범위 고정 ----------
+    let cityBounds = null;
+
+    // 지도 중심이 창원시 밖으로 나가면 경계 안으로 되돌린다
+    // (확대·이동 중에 되돌리면 손가락과 싸우며 흔들리므로 움직임이 끝난 뒤에)
+    function keepInCity() {
+      if (!cityBounds) return;
+      const c = map.getCenter();
+      const sw = cityBounds.getSouthWest();
+      const ne = cityBounds.getNorthEast();
+      const lat = Math.min(Math.max(c.getLat(), sw.getLat()), ne.getLat());
+      const lng = Math.min(Math.max(c.getLng(), sw.getLng()), ne.getLng());
+      if (lat !== c.getLat() || lng !== c.getLng()) map.panTo(new kakao.maps.LatLng(lat, lng));
+    }
+
+    fetch("/static/data/changwon.json")
+      .then((r) => r.json())
+      .then((rings) => {
+        const path = rings.map((ring) => ring.map(([lat, lng]) => new kakao.maps.LatLng(lat, lng)));
+        new kakao.maps.Polygon({
+          map,
+          path,
+          strokeWeight: 3,
+          strokeColor: "#8e8e93",
+          strokeOpacity: 0.9,
+          fillOpacity: 0,
+        });
+
+        cityBounds = new kakao.maps.LatLngBounds();
+        path.flat().forEach((p) => cityBounds.extend(p));
+        // 창원시 전체가 보이는 배율을 가장 멀리 볼 수 있는 배율로 둔다 (위아래 버튼만큼 여백)
+        map.setBounds(cityBounds, 70, 16, dockTop() + 16, 16);
+        map.setMaxLevel(map.getLevel());
+        kakao.maps.event.addListener(map, "idle", keepInCity);
+        if (myPosition && cityBounds.contain(myPosition)) map.setCenter(myPosition);
       });
 
-      console.log("사용자 마커 생성 완료");
-    } else {
-      // 위치가 변경되면 마커 위치 업데이트
-      userLocationMarker.setPosition(new kakao.maps.LatLng(lat, lng));
-      console.log("사용자 마커 위치 업데이트");
+    fetchLibraries().then((libraries) => {
+      renderByZoom(libraries);
+      kakao.maps.event.addListener(map, "zoom_changed", () => renderByZoom(libraries));
+    });
+
+    // ---------- 내 위치 ----------
+    const myDot = new kakao.maps.MarkerImage(
+      Game.svgDataUri('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="#111" opacity=".15"/><circle cx="13" cy="13" r="7" fill="#111" stroke="#fff" stroke-width="3"/></svg>'),
+      new kakao.maps.Size(26, 26),
+      { offset: new kakao.maps.Point(13, 13) }
+    );
+    let myMarker = null;
+    let myPosition = null;
+
+    function watchLocation() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.watchPosition((pos) => {
+        myPosition = new kakao.maps.LatLng(pos.coords.latitude, pos.coords.longitude);
+        if (!myMarker) {
+          myMarker = new kakao.maps.Marker({ position: myPosition, image: myDot, map, zIndex: 9999 });
+          if (cityBounds && cityBounds.contain(myPosition)) map.setCenter(myPosition);
+        } else {
+          myMarker.setPosition(myPosition);
+        }
+      }, (error) => console.error("위치 정보를 가져오는 중 오류 발생:", error), { enableHighAccuracy: true });
     }
 
-    // 최초 한 번만 지도 중심 이동
-    if (!initialCenterSet) {
-      map.setCenter(new kakao.maps.LatLng(lat, lng));
-      initialCenterSet = true;
-    }
-  }
+    document.getElementById("locateBtn").addEventListener("click", () => {
+      if (myPosition && cityBounds && !cityBounds.contain(myPosition)) Game.toast("지금 창원시 밖에 있어요.", "notice");
+      else if (myPosition) map.panTo(myPosition);
+      else Game.toast("위치 권한을 허용하면 내 위치를 볼 수 있어요.", "notice");
+    });
 
-  // 사용자 위치 정보 가져오기 및 마커 표시 함수
-  function fetchUserLocationAndShow() {
-    if (navigator.geolocation) {
-      navigator.geolocation.watchPosition(
-        (position) => {
-          const userLat = position.coords.latitude;
-          const userLng = position.coords.longitude;
-
-          // 사용자 위치를 지도에 표시
-          showUserLocationOnMap(userLat, userLng);
-        },
-        (error) => {
-          console.error("위치 정보를 가져오는 중 오류 발생:", error);
-        },
-        { enableHighAccuracy: true }
-      );
-    } else {
-      alert("위치 정보를 지원하지 않는 브라우저입니다.");
-    }
-  }
-
-  // 줌 변경 이벤트에서도 사용자 마커가 유지되도록 설정
-  kakao.maps.event.addListener(map, "zoom_changed", function () {
-    if (userLocationMarker) {
-      userLocationMarker.setMap(map);  // 줌 변경 시 마커가 계속 지도에 표시되도록 설정
-      console.log("줌 변경: 사용자 마커 유지");
-    }
-  });
-
-  // 페이지 로드 시 위치 정보 가져오기 및 마커 표시
-  window.onload = function () {
-    fetchUserLocationAndShow();         // 사용자 위치 정보 및 마커 표시
-    checkVisitAndDisplayMessage();      // 방문 확인 및 메시지 표시 함수 호출
-  };
-</script>
-
-
-  </body>
+    watchLocation();
+  </script>
+</body>
 </html>

@@ -1,0 +1,16 @@
+flask
+flask-sqlalchemy
+flask-cors
+pymysql
+python-dotenv
+requests
+pillow
+opencv-python
+numpy
+pyzbar
+pytesseract
+geopy
+selenium
+chromedriver-autoinstaller
+webdriver-manager
+beautifulsoup4

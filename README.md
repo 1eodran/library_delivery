@@ -2,12 +2,6 @@
 
 창원시 공공도서관 15곳을 지도로 연결해, **도서관 방문 · 독서 기록 · 책 배달**을 포인트와 랭킹으로 이어 주는 모바일 웹 서비스입니다. (2025-1 캡스톤 디자인)
 
-<p>
-  <img src="docs/screenshots/home.png" width="240" alt="홈 지도">
-  <img src="docs/screenshots/profile.png" width="240" alt="내 정보">
-  <img src="docs/screenshots/rank.png" width="240" alt="도서관 순위">
-</p>
-
 ## 화면
 
 ### 홈 · 독서 기록

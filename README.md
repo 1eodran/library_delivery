@@ -13,41 +13,24 @@
 
 ### 홈 · 독서 기록
 
-<p>
-  <img src="docs/screenshots/home.png" width="180" alt="홈 지도">
-  <img src="docs/screenshots/board.png" width="180" alt="독서 기록 목록">
-  <img src="docs/screenshots/record.png" width="180" alt="기록 상세">
-  <img src="docs/screenshots/bookinfo.png" width="180" alt="책 정보 확인">
-</p>
-
-- **홈 지도**: 창원시 경계 안에서 도서관 건물이 레벨별로 자라요
-- **독서 기록 목록**: 내 티어·포인트와 기록 모아 보기
-- **기록 상세**: 인상 깊은 문구와 메모, 공감
-- **책 정보 확인**: 바코드·ISBN으로 찾은 책 확인
+| 홈 지도 | 독서 기록 목록 | 기록 상세 | 책 정보 확인 |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" width="200"> | <img src="docs/screenshots/board.png" width="200"> | <img src="docs/screenshots/record.png" width="200"> | <img src="docs/screenshots/bookinfo.png" width="200"> |
+| 창원시 경계 안에서 도서관 건물이 레벨별로 자라요 | 내 티어·포인트와 기록 모아 보기 | 인상 깊은 문구와 메모, 공감 | 바코드·ISBN으로 찾은 책 확인 |
 
 ### 도서 배달
 
-<p>
-  <img src="docs/screenshots/delivery_cart.png" width="180" alt="책 찾기 · 담기">
-  <img src="docs/screenshots/delivery_checkout.png" width="180" alt="대출 신청">
-  <img src="docs/screenshots/delivery_orders.png" width="180" alt="주문 내역">
-</p>
-
-- **책 찾기 · 담기**: 도서관 책을 검색해 최대 5권 담기 (대출 중인 책은 담을 수 없음)
-- **대출 신청**: 배송 주소와 회원 유형별 배송비
-- **주문 내역**: 주문 단계와 반납까지 남은 날
+| 책 찾기 · 담기 | 대출 신청 | 주문 내역 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/delivery_cart.png" width="200"> | <img src="docs/screenshots/delivery_checkout.png" width="200"> | <img src="docs/screenshots/delivery_orders.png" width="200"> |
+| 도서관 책을 검색해 최대 5권 담기 (대출 중인 책은 담을 수 없음) | 배송 주소와 회원 유형별 배송비 | 주문 단계와 반납까지 남은 날 |
 
 ### 포인트 · 랭킹
 
-<p>
-  <img src="docs/screenshots/profile.png" width="180" alt="내 정보">
-  <img src="docs/screenshots/profile_badges.png" width="180" alt="배지">
-  <img src="docs/screenshots/rank.png" width="180" alt="도서관 순위">
-</p>
-
-- **내 정보**: 티어, 연속 활동, 활동 달력
-- **배지**: 배지 15종과 진행도
-- **도서관 순위**: 월간 시즌 순위와 명예의 전당
+| 내 정보 | 배지 | 도서관 순위 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/profile.png" width="200"> | <img src="docs/screenshots/profile_badges.png" width="200"> | <img src="docs/screenshots/rank.png" width="200"> |
+| 티어, 연속 활동, 활동 달력 | 배지 15종과 진행도 | 월간 시즌 순위와 명예의 전당 |
 
 > 주문 내역과 기록 상세 화면의 책·문구는 예시로 넣은 데이터입니다.
 

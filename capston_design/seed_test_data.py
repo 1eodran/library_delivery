@@ -15,7 +15,9 @@ import random
 import sys
 from datetime import datetime, timedelta
 
-import app as m
+import models as m
+from app import app
+from points import rebuild_points
 import game
 
 
@@ -303,11 +305,11 @@ def main():
     print("생성:", json.dumps(counts, ensure_ascii=False))
 
     # 5) 포인트·배지 재계산
-    print("재계산:", m.rebuild_points())
+    print("재계산:", rebuild_points())
 
 
 if __name__ == "__main__":
-    with m.app.app_context():
+    with app.app_context():
         exists = m.User.query.filter(m.User.id.in_(USER_IDS)).count()
         if "--reset" in sys.argv:
             reset()

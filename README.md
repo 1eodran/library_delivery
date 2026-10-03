@@ -67,8 +67,14 @@
 
 ```
 capston_design/      Flask 앱
-  app.py             라우트, DB 모델, 포인트 계산
-  game.py            포인트·티어·배지 규칙
+  app.py             앱 설정·실행
+  models.py          DB 테이블
+  points.py          포인트·연속 활동·배지 지급, 시즌 순위 계산
+  game.py            포인트·티어·배지 규칙 (점수 숫자)
+  books.py           카카오 책 검색
+  scan.py            바코드·도서관 간판 글자 인식
+  libraries.py       도서관 목록·좌표
+  routes/            화면·API 주소 (pages, auth, records, visit, rank, delivery)
   seed_test_data.py  테스트 사용자·활동 데이터 생성
   templates/         화면 (Jinja)
   static/            css, js, 로고, 창원시 경계 데이터

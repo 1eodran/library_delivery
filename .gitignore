@@ -7,6 +7,3 @@ captured_*.jpg
 
 # 원본 압축파일은 100MB를 넘어 GitHub에 못 올림 (조각 .001/.002로 저장)
 ChangwonLib_image/lib_image.zip
-
-# 클라우드 DB로 옮길 때 쓰는 DB 백업 (테스트 사용자 정보 포함)
-db_backup/

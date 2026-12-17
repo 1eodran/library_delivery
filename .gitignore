@@ -7,3 +7,6 @@ captured_*.jpg
 
 # 원본 압축파일은 100MB를 넘어 GitHub에 못 올림 (조각 .001/.002로 저장)
 ChangwonLib_image/lib_image.zip
+
+# 환경 변수 (키·DB 비밀번호). 예시는 capston_design/.env.example
+.env

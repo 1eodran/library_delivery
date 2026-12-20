@@ -99,6 +99,13 @@
             color: var(--game-muted);
         }
 
+        /* 월간 리캡 */
+        .recap-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
         /* 활동 달력 */
         .calendar {
             display: grid;
@@ -281,6 +288,18 @@
         <div><b>{{ earned_count }}<small style="font-size: 12px">/{{ badges|length }}</small></b><span>배지</span></div>
     </div>
 
+    <!-- 월간 리캡 (본인에게만 보인다) -->
+    {% if recap_months %}
+    <div class="card-box" id="recaps" hidden>
+        <h2>월간 리캡 <small>한 달을 돌아보고 다음 책을 추천해요</small></h2>
+        <div class="recap-links">
+            {% for month in recap_months %}
+            <a class="btn btn-sm {{ 'btn-primary' if loop.first else 'btn-secondary' }}" href="/recap?month={{ month }}">{{ month[5:]|int }}월 리캡{{ ' 보기' if loop.first }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
     <!-- 활동 달력 -->
     <div class="card-box">
         <h2>활동 달력 <small>최근 5주</small></h2>
@@ -371,6 +390,9 @@
 </div>
 <script src="../static/js/game.js"></script>
 <script>
+    const recaps = document.getElementById("recaps");
+    if (recaps) recaps.hidden = sessionStorage.getItem("user_id") !== "{{ user.user_id }}";
+
     function logout() {
         if (!confirm("로그아웃 할까요?")) return;
         ["token", "id", "user_id", "library_id"].forEach((key) => sessionStorage.removeItem(key));

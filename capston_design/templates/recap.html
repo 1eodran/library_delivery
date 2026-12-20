@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <title>{{ month_number }}월 리캡</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../static/css/app.css">
+  <style>
+    body { background: var(--ink); color: #fff; }
+    .recap {
+      display: flex; flex-direction: column; max-width: 560px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+    .bars { display: flex; gap: 4px; height: 3px; }
+    .bars span { flex: 1; border-radius: 999px; background: rgba(255, 255, 255, 0.25); }
+    .bars span.done { background: #fff; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; font-size: 14px; font-weight: 600; }
+    .top .icon-btn { margin-right: -10px; }
+    .top .icon-btn:active, .top .icon-btn:hover { background: rgba(255, 255, 255, 0.12); }
+
+    #card { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 12px 4px; overflow-wrap: anywhere; animation: rise 260ms var(--ease-out); }
+    @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+    .kicker { margin-bottom: 12px; font-size: 15px; font-weight: 600; color: #a1a1a6; }
+    .big { font-size: 32px; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; }
+    .body { margin-top: 18px; font-size: 16px; line-height: 1.7; color: #d1d1d6; }
+    .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 28px; }
+    .numbers b { display: block; font-size: 30px; font-weight: 800; }
+    .numbers span { font-size: 13px; color: #a1a1a6; }
+    .sentence { font-size: 24px; font-weight: 700; line-height: 1.55; letter-spacing: -0.02em; }
+    .book-cover { width: 132px; height: 190px; object-fit: cover; margin: 4px 0 20px; border-radius: 8px; background: #2c2c2e; }
+    .book-link { align-self: flex-start; margin-top: 22px; }
+    .summary { padding: 22px; border-radius: var(--radius-l); background: #fff; color: var(--ink); }
+    .summary h2 { font-size: 22px; }
+    .summary dl { margin: 16px 0 0; }
+    .summary dt { margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .summary dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+    .note { margin-top: 14px; font-size: 13px; line-height: 1.6; color: #a1a1a6; }
+
+    .controls { display: flex; gap: 8px; }
+    .controls .btn { flex: 1; }
+    #prev { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    #next { background: #fff; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <main class="recap">
+    <div class="bars" id="bars"></div>
+    <div class="top">
+      <span>{{ month_number }}월 리캡</span>
+      <button class="icon-btn" id="close" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <section id="card" aria-live="polite">
+      <p class="big">{{ month_number }}월의 기록을<br>읽고 있어요</p>
+      <p class="body">처음 열 때는 몇 초, 길면 30초쯤 걸려요.</p>
+      <p class="note">책 정보와 문구, 메모를 AI(Groq)로 보내 글을 만들어요.<br>이름과 아이디는 보내지 않아요.</p>
+    </section>
+    <div class="controls">
+      <button class="btn" id="prev" hidden>이전</button>
+      <button class="btn" id="next" hidden>다음</button>
+    </div>
+  </main>
+
+  <script src="../static/js/game.js"></script>
+  <script>
+    const esc = Game.escapeHtml;
+    const MONTH = {{ month_number }};
+    const userId = sessionStorage.getItem("user_id");
+    const cardEl = document.getElementById("card");
+    const prev = document.getElementById("prev");
+    const next = document.getElementById("next");
+    let cards = [];
+    let index = 0;
+
+    function close() {
+      location.href = userId ? `/profile?user_id=${encodeURIComponent(userId)}` : "/";
+    }
+
+    function buildCards(data) {
+      const { stats, quote, book } = data;
+      const library = stats.library;
+      const list = [`
+        <p class="kicker">${MONTH}월 한 달</p>
+        <p class="big">${stats.records ? `문장 ${stats.records}개를<br>모았어요` : "도서관을<br>다녀왔어요"}</p>
+        <div class="numbers">
+          <div><b class="num">${stats.records}</b><span>독서 기록</span></div>
+          <div><b class="num">${stats.visits}</b><span>도서관 방문</span></div>
+          <div><b class="num">${stats.likes}</b><span>받은 공감</span></div>
+        </div>`];
+      if (library) list.push(`
+        <p class="kicker">가장 자주 간 곳</p>
+        <p class="big">${esc(library.name)}</p>
+        <p class="body">${library.visits}번 찾아갔어요.${library.rank ? `<br>${library.of}명 중 ${library.rank}위로 ${MONTH}월을 마쳤어요.` : ""}</p>`);
+      if (data.theme) list.push(`
+        <p class="kicker">${MONTH}월의 당신은</p>
+        <p class="big">${esc(data.theme)}</p>
+        <p class="body">${esc(data.description)}</p>
+        ${data.change ? `<p class="body">${esc(data.change)}</p>` : ""}`);
+      if (quote) list.push(`
+        <p class="kicker">이달의 한 문장</p>
+        <p class="sentence">${esc(quote.highlight)}</p>
+        ${quote.title ? `<p class="body">${esc(quote.title)}</p>` : ""}`);
+      if (book) list.push(`
+        <p class="kicker">다음 달의 한 권</p>
+        <img class="book-cover" src="${esc(book.image || "/static/imgfile/noimage.png")}" alt="책 표지" onerror="this.onerror=null;this.src='/static/imgfile/noimage.png'">
+        <p class="sentence">${esc(book.title)}</p>
+        <p class="note" style="margin-top: 4px">${esc(book.author)}</p>
+        <p class="body">${esc(book.reason)}</p>
+        <a class="btn btn-sm btn-secondary book-link" href="${esc(book.link)}" target="_blank" rel="noopener">책 정보 보기</a>`);
+      const rows = [["기록 · 방문 · 공감", `${stats.records}개 · ${stats.visits}번 · ${stats.likes}개`]];
+      if (library) rows.push(["자주 간 도서관", library.name]);
+      if (quote) rows.push(["이달의 한 문장", quote.highlight]);
+      if (book) rows.push(["다음 달의 한 권", book.title]);
+      const notes = {
+        few: "기록을 3개 이상 남긴 달에는 AI가 한 달을 읽고 책도 추천해 드려요.",
+        failed: "AI가 지금 응답하지 않아 숫자만 보여 드려요. 나중에 다시 열면 나머지 카드도 만들어 드릴게요.",
+      };
+      list.push(`
+        <div class="summary">
+          <h2>${esc(data.theme || `나의 ${MONTH}월`)}</h2>
+          <dl>${rows.map(([name, value]) => `<dt>${name}</dt><dd>${esc(value)}</dd>`).join("")}</dl>
+        </div>
+        ${notes[data.status] ? `<p class="note">${notes[data.status]}</p>` : ""}`);
+      return list;
+    }
+
+    function show(i) {
+      index = i;
+      cardEl.innerHTML = cards[i];
+      cardEl.style.animation = "none";
+      void cardEl.offsetWidth;  // 애니메이션을 처음부터 다시
+      cardEl.style.animation = "";
+      document.getElementById("bars").innerHTML = cards.map((_, n) => `<span class="${n <= i ? "done" : ""}"></span>`).join("");
+      prev.hidden = i === 0;
+      next.hidden = false;
+      next.textContent = i === cards.length - 1 ? "닫기" : "다음";
+      window.scrollTo(0, 0);
+    }
+
+    function showError(message) {
+      cardEl.innerHTML = `<p class="big">리캡을 열지 못했어요</p><p class="body">${esc(message)}</p>`;
+      next.hidden = false;
+      next.textContent = "닫기";
+    }
+
+    const goNext = () => (index < cards.length - 1 ? show(index + 1) : close());
+    const goPrev = () => { if (index > 0) show(index - 1); };
+    next.addEventListener("click", goNext);
+    prev.addEventListener("click", goPrev);
+    document.getElementById("close").addEventListener("click", close);
+    document.addEventListener("keydown", (event) => {
+      if (!cards.length) return;
+      if (event.key === "ArrowRight") goNext();
+      if (event.key === "ArrowLeft") goPrev();
+    });
+
+    async function load() {
+      try {
+        const response = await fetch("/api/recap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: userId, month: "{{ month }}" }),
+        });
+        const data = await response.json();
+        if (!response.ok) return showError(data.error);
+        cards = buildCards(data);
+        show(0);
+      } catch (error) {
+        showError("서버와 통신 중 문제가 발생했습니다.");
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

@@ -13,6 +13,6 @@ RUN pip install --no-cache-dir -r requirements.txt gunicorn
 COPY . .
 
 ENV TESSERACT_CMD=tesseract
-# DATABASE_URL, KAKAO_REST_API_KEY는 호스팅 서비스의 환경 변수로 넣는다.
+# DATABASE_URL, KAKAO_REST_API_KEY, GROQ_API_KEY는 호스팅 서비스의 환경 변수로 넣는다.
 # 혼잡도 위치·책 정보 캐시를 메모리에 두므로 프로세스는 1개, 대신 스레드로 동시 요청 처리
 CMD gunicorn --bind 0.0.0.0:${PORT:-5500} --workers 1 --threads 8 --timeout 60 app:app

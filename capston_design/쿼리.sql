@@ -106,6 +106,18 @@ CREATE TABLE user_badges (
 );
 
 
+-- 월간 리캡 --
+CREATE TABLE monthly_recaps (
+    recap_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    month VARCHAR(7) NOT NULL,                     -- 예: 2026-11
+    data JSON NOT NULL,                            -- 숫자, AI가 쓴 글, 추천책
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, month),                       -- 한 달에 하나
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+
 -- 초기 데이터 --
 INSERT INTO libraries (library_name) VALUES
     ('국립창원대도서관'), ('경남대표도서관'), ('상남도서관'), ('성산도서관'),

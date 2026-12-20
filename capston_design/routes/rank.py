@@ -10,6 +10,7 @@ from libraries import LIBRARY_POSITIONS
 from models import db, User, Library, UserRecord, PointEvent, UserBadge
 from points import (active_dates, badge_stats, past_champions, profile_summary, season_library_points,
                     season_ranking, user_totals)
+from recap import recap_months
 
 bp = Blueprint('rank', __name__)
 
@@ -120,6 +121,7 @@ def profile_page():
         season_label=game.season_label(start),
         days_left=game.season_days_left(today),
         calendar=calendar,
+        recap_months=recap_months(user_id)[:6],
         game=game,
     )
 

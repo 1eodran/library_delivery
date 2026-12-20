@@ -1,113 +1,271 @@
-# 배달도서관 (Capstone Design)
+# 배달도서관 · 도서관 책을 배달 앱처럼
 
-창원시 공공도서관 15곳을 지도로 연결해, **도서관 방문 · 독서 기록 · 책 배달**을 포인트와 랭킹으로 이어 주는 모바일 웹 서비스입니다. (2025-1 캡스톤 디자인)
+국립창원대학교 컴퓨터공학과 졸업작품 · 1인 개발 (기획 · 프론트엔드 · 백엔드 · DB · 발표)
 
-### 한눈에 보기
+배달도서관에서는 창원시 공공도서관 13곳의 책을 검색해 집으로 배달 신청할 수 있습니다. 도서관에 직접 가서 방문을 인증하거나 읽은 책의 문구를 남기면 포인트가 쌓이고, 내가 다니는 도서관이 지도 위에서 자라며 매달 도서관별 순위가 바뀝니다.
 
-1. **도서관에 가서 인증하면** 포인트가 쌓이고, 내가 다니는 도서관 건물이 지도 위에서 자라요.
-2. **읽은 책의 문구를 남기면** 다른 사람들이 그 문장을 보고 책을 읽고 싶어지게 만들어요. 바코드나 ISBN으로 책을 찾아 기록해요.
-3. **도서관 책을 배달 앱처럼 주문하면** 집에서 받아 보고, 주문 상태와 반납일을 확인할 수 있어요.
-4. **활동할수록** 티어가 오르고 배지를 모으며, 매달 도서관별 순위 경쟁이 새로 시작돼요.
+v1(2024.09~2025.05)은 졸업작품으로 제출 · 발표한 버전입니다. v2(2026.10)에서는 혼자 다시 손봐 책 검색 API를 교체하고, 배달 앱 같은 화면과 포인트 · 랭킹을 더하고, 한 파일이던 백엔드를 기능별로 나누고, Docker로 배포 준비를 했습니다.
 
-## 화면
+[기획 배경](#기획-배경) · [주요 화면](#주요-화면) · [아키텍처](#아키텍처) · [v1 → v2](#v1--v2-고도화) · [트러블슈팅](#트러블슈팅) · [실행 방법](#실행-방법)
 
-### 홈 · 독서 기록
-
-| 홈 지도 | 독서 기록 목록 | 기록 상세 | 책 정보 확인 |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/home.png" width="165"> | <img src="docs/screenshots/board.png" width="165"> | <img src="docs/screenshots/record.png" width="165"> | <img src="docs/screenshots/bookinfo.png" width="165"> |
-| 레벨별로 자라는 도서관 | 내 티어와 기록 모아 보기 | 인상 깊은 문구와 메모 | 바코드·ISBN으로 책 찾기 |
-
-### 도서 배달
-
-| 책 찾기 · 담기 | 대출 신청 | 주문 내역 |
+| 창원시 도서관 13곳 | 배달 신청 | 졸업작품 평가 |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/delivery_cart.png" width="165"> | <img src="docs/screenshots/delivery_checkout.png" width="165"> | <img src="docs/screenshots/delivery_orders.png" width="165"> |
-| 도서관 책을 최대 5권 담기 | 배송 주소와 배송비 확인 | 주문 단계와 반납일 확인 |
+| 1,932,431권(v1 당시)의 대출 정보를 실시간 검색 | 도서관 선택 → 검색 → 담기 → 신청, **4단계** | 발표 조 외부평가 점수 **1위** |
 
-### 포인트 · 랭킹
+## 기획 배경
 
-| 내 정보 | 배지 | 도서관 순위 |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/profile.png" width="165"> | <img src="docs/screenshots/profile_badges.png" width="165"> | <img src="docs/screenshots/rank.png" width="165"> |
-| 티어, 연속 활동, 활동 달력 | 배지 15종과 진행도 | 월간 순위와 명예의 전당 |
+도서관은 늘었지만 이용하는 사람은 줄고 있습니다. 2009~2019년 전국 공공도서관 수는 61.3% 늘었지만 대출자 수는 오히려 줄었고, 2024년 조사에서 성인 약 60%는 1년 동안 책을 한 권도 읽지 않았습니다.
 
-> 주문 내역과 기록 상세 화면의 책·문구는 예시로 넣은 데이터입니다.
+창원시에도 책 배달 서비스가 있었지만 쓰기 어려웠습니다.
 
-## 주요 기능
+| 구분 | 기존 책 배달 서비스 | 배달도서관 |
+| --- | --- | --- |
+| 이용 대상 | 장애인 · 임산부 · 영유아 양육자 | 누구나 |
+| 책 찾기 | 엑셀 목록을 보고 확인 | 13곳 소장 도서를 검색해 대출 가능 여부를 바로 확인 |
+| 신청 | 게시판에 글을 써서 대출 · 반납 신청 | 담기 → 주소 입력 → 신청, 진행 단계와 반납일 표시, 반납은 버튼 하나 |
 
-- **지도**: 카카오맵에 창원시 도서관 15곳 표시, 창원시 경계선 안으로 지도 범위 고정
-- **책 정보 조회**: 바코드 스캔 또는 ISBN 입력 (카카오 책 검색 API)
-- **도서관 방문 인증**: 도서관에서 사진을 찍으면 글자 인식(Tesseract OCR)으로 도서관 확인
-- **독서 기록**: 작성·수정·삭제, 공감
-- **도서 배달**: 창원시 도서관 소장 도서 검색, 장바구니, 대출 신청, 주문 상태와 반납 신청
-- **포인트 · 게임 요소**: 개인 티어(브론즈~다이아), 연속 활동 보너스, 배지 15종, 도서관별 월간 시즌 랭킹과 도서관 레벨, 명예의 전당
+요구사항은 직접 들어 보고 정했습니다. 경남대표도서관에서 **사서 2명, 20 · 30대 이용자 2명, 50 · 60대 이용자 2명**을 만나 미리 만든 PPT로 서비스 흐름을 보여 주며 질문했습니다.
 
-### 포인트 규칙
+기존 독서 앱과 겹치지 않는 아이디어를 찾는 데 가장 오래 걸렸습니다. 기록에서 끝나는 앱이 아니라 **도서관 책을 실제로 빌리게 만드는 것**을 차별점으로 정해, 책 배달과 도서관 방문 인증을 묶었습니다.
 
-| 활동 | 포인트 |
-| --- | --- |
-| 도서관 방문 인증 (도서관별 하루 1회) | +50P |
-| 처음 가 본 도서관 | +100P |
-| 독서 기록 (하루 3개까지) | +30P |
-| 내 기록이 받은 공감 | +5P |
-| 연속 활동 3일 / 7일마다 | +30P / +100P |
-| 배지 획득 | +50P |
+## 주요 화면
 
-점수 규칙은 `capston_design/game.py`에서 바꾸고, `flask --app app rebuild-points`로 기존 활동에 다시 적용합니다.
+| 홈 · 도서관 지도 | 책 찾기 · 담기 |
+| :---: | :---: |
+| <img src="docs/screenshots/home.png" width="220" alt="도서관 레벨에 따라 건물 크기가 다른 창원시 지도"> | <img src="docs/screenshots/delivery_cart.png" width="220" alt="도서관을 고르고 검색한 책을 담는 화면"> |
+| 도서관 15곳이 레벨에 따라 다른 크기의 건물로 표시됩니다. 지도는 창원시 경계 안으로 고정됩니다. | 도서관을 고르고 검색하면 대출 가능 여부가 함께 나옵니다. 한 번에 5권까지 담을 수 있습니다. |
+
+| 주문 내역 | 독서 기록 |
+| :---: | :---: |
+| <img src="docs/screenshots/delivery_orders.png" width="220" alt="주문 단계와 반납일을 보여 주는 주문 내역"> | <img src="docs/screenshots/record.png" width="220" alt="인상 깊은 문구와 메모를 담은 기록 상세"> |
+| 배송 → 대출 → 반납 요청 → 반납 완료 단계와 반납일을 보여 줍니다. 반납은 버튼 하나로 신청합니다. | 바코드나 ISBN으로 책을 찾아 인상 깊은 문구와 메모를 남기고, 다른 사람의 기록에 공감합니다. |
+
+| 내 정보 | 도서관 순위 |
+| :---: | :---: |
+| <img src="docs/screenshots/profile.png" width="220" alt="티어와 연속 활동, 활동 달력"> | <img src="docs/screenshots/rank.png" width="220" alt="도서관별 월간 순위와 명예의 전당"> |
+| 티어(브론즈~다이아), 연속 활동 일수, 활동 달력, 배지 15종의 진행도를 봅니다. | 도서관마다 이번 달 이용자 순위가 매겨지고, 지난 시즌 1위는 명예의 전당에 남습니다. |
+
+> 주문 내역과 기록 화면의 책 · 문구는 예시로 넣은 데이터입니다. 나머지 화면(기록 목록, 책 정보, 대출 신청, 배지)은 [docs/screenshots](docs/screenshots)에 있습니다.
 
 ## 기술 스택
 
-- **백엔드**: Python, Flask, SQLAlchemy, MySQL
-- **프런트엔드**: Jinja 템플릿, 바닐라 JS, Pretendard 글꼴
-- **외부 API**: 카카오맵 JavaScript API, 카카오 책 검색 API
-- **기타**: OpenCV · pyzbar(바코드), Tesseract OCR(방문 인증), BeautifulSoup(도서관 소장 도서 검색)
+| 구분 | 사용 기술 | 프로젝트에서 맡은 일 |
+| --- | --- | --- |
+| 백엔드 | Python 3.12, Flask, Flask-SQLAlchemy | 화면 · API, 주문 · 방문 · 기록 처리, 포인트 계산 |
+| 데이터베이스 | MySQL 8 | 회원, 주문, 독서 기록, 방문, 포인트, 배지 저장 |
+| 수집 | requests, BeautifulSoup (v1은 Selenium) | 창원시 도서관사업소 통합검색 결과를 검색할 때마다 크롤링 |
+| 인식 | OpenCV, Tesseract OCR, pyzbar | 사진 속 도서관명 인식, 책 뒷면 바코드에서 ISBN 읽기 |
+| 외부 API | 카카오맵 JavaScript API, 카카오 책 검색 API | 도서관 지도, ISBN으로 책 정보 조회 |
+| 프론트엔드 | Jinja 템플릿, 바닐라 JS, Pretendard | 모바일 화면, 카메라 촬영, 장바구니 |
+| 배포 | Docker, gunicorn | Tesseract까지 묶은 서버 이미지 (v2, 배포 준비) |
 
-## 폴더 구성
+## 아키텍처
 
-```
-capston_design/      Flask 앱
-  app.py             앱 설정·실행
-  models.py          DB 테이블
-  points.py          포인트·연속 활동·배지 지급, 시즌 순위 계산
-  game.py            포인트·티어·배지 규칙 (점수 숫자)
-  books.py           카카오 책 검색
-  scan.py            바코드·도서관 간판 글자 인식
-  libraries.py       도서관 목록·좌표
-  routes/            화면·API 주소 (pages, auth, records, visit, rank, delivery)
-  seed_test_data.py  테스트 사용자·활동 데이터 생성
-  templates/         화면 (Jinja)
-  static/            css, js, 로고, 창원시 경계 데이터
-  쿼리.sql           DB 테이블 생성
-docs/screenshots/    README 화면 이미지
-presentations/       발표자료, 졸업논문, 시연영상
-ChangwonLib_image/   도서관 사진 압축파일 (100MB 제한 때문에 두 조각으로 나눠 저장)
+```mermaid
+flowchart LR
+    U["모바일 브라우저<br/>Jinja 화면 · JS"]
+    F["Flask<br/>localhost:5500"]
+    DB[("MySQL")]
+    LIB["창원시 도서관사업소<br/>통합검색 사이트"]
+    K["카카오 책 검색 API"]
+    M["카카오맵 JS API"]
+    O["OpenCV · Tesseract<br/>pyzbar"]
+
+    U -->|"검색 · 주문 · 기록 · 방문"| F
+    F -->|"회원 · 주문 · 기록 · 포인트"| DB
+    F -->|"검색할 때마다 크롤링"| LIB
+    F -->|"ISBN"| K
+    F -->|"사진"| O
+    U -->|"도서관 지도"| M
+
+    classDef client fill:#e7f4f0,stroke:#347665,color:#143e36
+    classDef app fill:#eaf1fb,stroke:#53739d,color:#1f3653
+    classDef external fill:#fff4df,stroke:#ac823a,color:#513a15
+    class U client
+    class F,O app
+    class DB,LIB,K,M external
 ```
 
-`ChangwonLib_image`의 조각은 PowerShell에서 다음 명령으로 합칩니다.
+도서관 소장 정보는 DB에 미리 담아 두지 않고 검색할 때마다 도서관사업소 사이트에서 가져옵니다. 대출 가능 여부가 계속 바뀌기 때문입니다. 지도는 브라우저가 카카오맵을 직접 불러 그립니다.
 
+| 기술 | 고른 이유 |
+| --- | --- |
+| 실시간 크롤링 | 대출 · 소장 정보가 도서관사업소 사이트에만 있고 API나 공개 DB가 없음. 미리 모아 두면 대출 가능 여부가 금방 틀려짐 |
+| Flask | 관리자 기능이 필요 없고 구조를 직접 고칠 일이 많아, Django 대신 가벼운 Flask를 선택 |
+| MySQL | 회원 · 주문 · 주문 도서 · 기록 · 포인트처럼 서로 연결된 데이터를 외래 키로 묶기 위해 |
+| Docker | Tesseract 같은 시스템 프로그램까지 이미지 하나로 묶어 어느 서버에서든 같은 환경으로 실행 |
+
+### 화면 흐름
+
+```mermaid
+flowchart TB
+    HOME["홈 · 도서관 지도"]
+    SEARCH["도서관 선택 · 책 검색"]
+    CART["장바구니 (최대 5권)"]
+    ORDER["주소 입력 · 대출 신청"]
+    ORDERS["주문 내역"]
+    VISIT["방문 인증 · 사진 촬영"]
+    SCAN["바코드 · ISBN으로 책 찾기"]
+    WRITE["문구 · 메모 기록"]
+    BOARD["기록 목록 · 공감"]
+    RANK["도서관 순위 · 내 정보"]
+
+    HOME -->|"책 배달"| SEARCH
+    SEARCH -->|"담기"| CART
+    CART -->|"신청"| ORDER
+    ORDER --> ORDERS
+    ORDERS -->|"반납 신청"| ORDERS
+    HOME -->|"도서관에서"| VISIT
+    HOME -->|"기록하기"| SCAN
+    SCAN --> WRITE
+    WRITE --> BOARD
+    VISIT -->|"포인트"| RANK
+    WRITE -->|"포인트"| RANK
+
+    classDef main fill:#e7f4f0,stroke:#347665,color:#143e36
+    class HOME,ORDERS,RANK main
 ```
-cmd /c copy /b lib_image.zip.001+lib_image.zip.002 lib_image.zip
+
+### 데이터 모델
+
+```mermaid
+erDiagram
+    users ||--o{ orders : "배달 신청"
+    orders ||--|{ order_details : "책 1~5권"
+    users ||--o{ user_record : "독서 기록"
+    libraries ||--o{ user_record : "어느 도서관 책"
+    users ||--o{ likes_record : "공감"
+    user_record ||--o{ likes_record : "받은 공감"
+    users ||--o{ library_visits : "방문 인증"
+    libraries ||--o{ library_visits : "방문한 도서관"
+    users ||--o{ point_events : "포인트"
+    users ||--o{ user_badges : "배지"
 ```
+
+| 테이블 | 저장하는 내용 |
+| --- | --- |
+| `orders` · `order_details` | 배송 주소, 신청한 책의 제목 · 저자 · 소장 도서관, 대출 상태(배송중 · 대출중 · 수거중 · 반납완료) |
+| `user_record` · `likes_record` | ISBN, 인상 깊은 문구, 메모, 공감 수와 누가 공감했는지 |
+| `library_visits` | 방문한 도서관과 인증 방법(사진 인식 · 직접 선택) |
+| `point_events` · `user_badges` | 포인트를 받은 이유와 점수, 받은 배지. 순위와 티어는 이 기록을 합산해 계산 |
+
+포인트를 합계 숫자 하나로 두지 않고 받은 이유마다 한 줄씩 남깁니다. 그래서 점수 규칙을 바꾸면 `flask --app app rebuild-points`로 지난 활동 전체에 다시 적용할 수 있습니다.
+
+주문과 주문 도서는 한 트랜잭션으로 저장합니다. 책 저장 중 오류가 나면 주문도 함께 취소됩니다.
+
+### 소스 위치
+
+```text
+library_delivery/
+├── capston_design/                # Flask 앱
+│   ├── app.py                     # 앱 설정 · 실행
+│   ├── models.py                  # DB 테이블
+│   ├── routes/                    # 화면 · API (pages, auth, records, visit, rank, delivery)
+│   ├── books.py                   # 카카오 책 검색
+│   ├── scan.py                    # 바코드 · 도서관명 인식
+│   ├── libraries.py               # 도서관 목록 · 좌표
+│   ├── points.py                  # 포인트 · 배지 지급, 시즌 순위 계산
+│   ├── game.py                    # 포인트 · 티어 · 배지 규칙
+│   ├── seed_test_data.py          # 테스트 데이터 생성
+│   ├── templates/, static/        # 화면 (Jinja), css · js · 지도 경계 데이터
+│   ├── 쿼리.sql                   # DB 테이블 생성
+│   └── Dockerfile                 # 배포용 이미지
+├── db_backup/                     # DB 백업 (테스트용 가상 데이터)
+├── docs/screenshots/              # README 화면 이미지
+├── presentations/                 # v1 발표자료, 졸업논문, 시연영상
+└── ChangwonLib_image/             # 도서관 사진 압축파일 (두 조각)
+```
+
+도서관 사진은 100MB 제한 때문에 나눠 올렸습니다. PowerShell에서 `cmd /c copy /b lib_image.zip.001+lib_image.zip.002 lib_image.zip`으로 합칩니다.
+
+## 주요 API
+
+| 기능 | 메서드 | 경로 |
+| --- | --- | --- |
+| 도서관 소장 도서 검색 | POST | `/searchlibchangwon` |
+| 배달 신청 · 주문 내역 · 반납 신청 | POST, GET, POST | `/submit_order`, `/get_orders`, `/return_request` |
+| 도서관명 인식 · 방문 인증 | POST | `/scan-library`, `/api/visit` |
+| 바코드 인식 · ISBN 조회 | POST | `/scan-barcode`, `/submit-isbn` |
+| 독서 기록 작성 · 수정 · 삭제 · 공감 | POST, POST, DELETE, POST | `/contentwrite`, `/update_record/<id>`, `/delete_record/<id>`, `/update_likes` |
+| 도서관 순위 · 지도 데이터 · 내 정보 | GET | `/rank`, `/api/map`, `/api/me` |
+| 회원가입 · 로그인 · 아이디 중복 확인 | POST | `/join_done`, `/login_action`, `/check_id_duplicate` |
+
+## v1 → v2 고도화
+
+| 구분 | v1 (2025.05 졸업작품) | v2 (2026.10 고도화) |
+| --- | --- | --- |
+| 책 정보 API | 네이버 책 검색 API | 네이버 API 서비스 종료로 **카카오 책 검색 API**로 교체 |
+| 도서관 크롤링 | Selenium | requests + BeautifulSoup |
+| 화면 | 기본 웹 화면 | 담기 → 신청 → 주문 내역으로 이어지는 배달 앱 같은 화면 |
+| 참여 요소 | 독서 기록 · 도서관 혼잡도 | 여기에 포인트, 티어, 배지 15종, 도서관별 월간 랭킹을 더함 |
+| 백엔드 구조 | `app.py` 한 파일 | 화면 · 인증 · 기록 · 방문 · 랭킹 · 배달별 파일로 분리 (`routes/`) |
+| 배포 | 발표 · 시연 때 ngrok으로 임시 공개 | Docker 이미지로 묶어 서버 배포 준비 |
+| AI 활용 | GPT로 모르는 코드와 기술을 추천받고 검토 | Claude + Superpowers로 계획을 다시 세움. UX 구상과 구조 분리 지시 · 검토는 직접 |
+
+## 트러블슈팅
+
+### 1. 도서관 데이터 API 부재 → 실시간 크롤링
+
+**상황.** 창원시 도서관사업소 사이트에 모든 대출 · 소장 정보가 있지만 API나 공개 DB가 없었습니다.
+
+**선택.** 정해 둔 시점에 한 번 모아 두면 대출 가능 여부가 금방 틀려집니다. 그래서 **사용자가 검색할 때마다 사이트를 실시간으로 크롤링**하는 방식을 골랐습니다. v1 당시 13곳의 소장 도서는 1,932,431권이었습니다.
+
+**처리.** 결과 페이지에서 책 하나의 칸이 깨져 있으면 그 책만 건너뛰고, 사이트 응답 자체가 실패하면(20초 제한) 빈 목록 대신 오류 안내를 보여 줍니다.
+
+### 2. 도서관명 OCR 인식 오류 → 이미지 전처리 · 유사도 비교
+
+**증상.** 책에 붙은 도서관명 사진을 그대로 Tesseract에 넣으면 인식이 잘 되지 않았습니다.
+
+**조치.** 영상처리 수업에서 배운 전처리를 적용했습니다. (`capston_design/scan.py`)
+
+1. 양방향 필터로 잡음을 줄이고 글자 경계는 남김
+2. 흑백으로 바꾼 뒤 Otsu 이진화로 글자와 배경을 분리
+3. 인식한 글자를 정규표현식으로 정리하고, `difflib` 유사도로 도서관 이름 목록에서 가장 가까운 이름을 선택
+
+**확인.** 도서관 10곳에서 직접 빌린 책으로 테스트해 5초 이내에 인식했습니다. 그래도 실패하면 도서관을 직접 고를 수 있게 했습니다.
+
+### 3. 1인 개발의 오류 검증 부담 → 백엔드 기능별 분리
+
+**어려움.** v1 당시 GPT는 화면을 원하는 모양으로 만들어 주지 못해, 생성된 화면을 직접 하나씩 조정했습니다. 백엔드는 GPT가 만든 코드의 오류를 찾고 맞게 동작하는지 검증하는 일이 가장 어려웠습니다.
+
+**바꾼 점.** v2에서는 AI에게 맡기기 전에 계획을 먼저 세우고, 한 파일에 몰려 있던 백엔드를 기능별 파일로 나눠 오류가 난 곳을 바로 찾을 수 있게 했습니다.
+
+### 4. AWS 서버 비용 부담 → ngrok 임시 공개
+
+처음에는 AWS에 서버를 올렸지만 졸업작품 기간 내내 인스턴스를 켜 두는 비용이 부담돼, 발표와 시연은 ngrok으로 내 PC의 서버를 임시 공개했습니다. 발표회에서는 관람객이 자기 스마트폰으로 직접 접속해 사용했습니다. v2에서는 Docker 이미지를 만들어 상시 운영 서버로 옮길 준비를 했습니다.
 
 ## 실행 방법
+
+### 내 PC에서 실행
 
 1. 사전 설치: Python 3.12, MySQL 8, [Tesseract-OCR](https://github.com/UB-Mannheim/tesseract/wiki) (`C:\Program Files\Tesseract-OCR`, 한국어 데이터 포함)
 2. 패키지 설치
 
-   ```
+   ```bash
    cd capston_design
    pip install -r requirements.txt
    ```
 
-3. MySQL에 `delivery_library` 데이터베이스를 만들고 `쿼리.sql` 실행
-4. `.env.example`을 `.env`로 복사한 뒤 DB 접속 주소(`DATABASE_URL`)와 카카오 REST API 키 입력
+3. MySQL에 `delivery_library` 데이터베이스를 만들고 `쿼리.sql`을 실행합니다.
+4. `.env.example`을 `.env`로 복사한 뒤 DB 접속 주소(`DATABASE_URL`)와 카카오 REST API 키를 넣습니다. (`.env`는 git에서 제외됨)
 5. 실행
 
-   ```
+   ```bash
    python app.py
    ```
 
-   http://localhost:5500 접속 (같은 와이파이의 휴대폰에서는 `http://<PC IP>:5500`)
+   `http://localhost:5500`에 접속합니다. 같은 와이파이의 휴대폰에서는 `http://<PC IP>:5500`으로 접속합니다.
 
-6. (선택) 테스트 데이터 생성: `python seed_test_data.py` — 테스트 사용자의 비밀번호는 아이디와 같습니다.
+6. (선택) 테스트 데이터 생성: `python seed_test_data.py`. 테스트 사용자의 비밀번호는 아이디와 같습니다.
+
+### Docker로 실행
+
+Tesseract와 바코드 라이브러리가 이미지에 함께 설치됩니다. DB는 따로 준비하고, 접속 주소와 키는 환경 변수로 넣습니다.
+
+```bash
+cd capston_design
+docker build -t delivery-library .
+docker run -p 5500:5500 --env-file .env delivery-library
+```
+
+내 PC의 MySQL을 쓴다면 `.env`의 `DATABASE_URL`에서 `127.0.0.1`을 `host.docker.internal`로 바꿉니다. 카카오맵이 보이려면 접속하는 주소를 카카오 개발자 콘솔의 JavaScript SDK 도메인에 등록해야 합니다.

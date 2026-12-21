@@ -109,6 +109,26 @@
             font-weight: bold;
         }
 
+        /* 이번 달 / 전체 전환 */
+        .range-toggle {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .range-toggle button {
+            border: none;
+            background: #fff;
+            color: var(--game-muted);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+        }
+        .range-toggle button.active {
+            background: var(--game-ink);
+            color: #fff;
+            font-weight: bold;
+        }
+
         /* 시상대 */
         .podium {
             display: flex;
@@ -284,7 +304,7 @@
             </div>
         </div>
         <div class="level-row">
-            <span><b>Lv{{ level.level }}</b> · {{ "{:,}".format(library_points) }}P</span>
+            <span><b>Lv{{ level.level }}</b> · 누적 {{ "{:,}".format(library_points) }}P</span>
             <span>
                 {% if level.next_min %}Lv{{ level.level + 1 }}까지 {{ "{:,}".format(level.next_min - library_points) }}P{% else %}최고 레벨{% endif %}
             </span>
@@ -299,6 +319,7 @@
         <div class="me-info">
             <strong>{{ me.id }}</strong> <span data-tier="{{ me.tier.code }}" data-size="16"></span> {{ me.tier.name }}<br>
             이번 시즌 {{ "{:,}".format(me.points) }}P{% if me.rank %} · {{ me.of }}명 중{% endif %}<br>
+            전체 {{ me.overall_rank ~ '위 · ' if me.overall_rank else '순위 없음 · ' }}{{ "{:,}".format(me.overall_points) }}P<br>
             {% if me.gap is not none %}
             <span class="me-gap">{{ me.rank - 1 }}위까지 {{ "{:,}".format(me.gap) }}P</span>
             {% elif me.rank == 1 %}
@@ -317,7 +338,7 @@
     </nav>
 
     <!-- 순위표 -->
-    <section id="rankTab">
+    {% macro board(rank_list, empty_text) %}
         {% if rank_list %}
         <div class="podium">
             {% for order in [1, 0, 2] if rank_list|length > order %}
@@ -331,7 +352,7 @@
             {% endfor %}
         </div>
         {% if rank_list|length > 3 %}
-        <div class="card-box" id="rankRows">
+        <div class="card-box">
             {% for r in rank_list[3:] %}
             <div class="rank-row {{ 'me' if me and r.user_id == me.user_id }}" onclick="goToBoard({{ r.user_id }})">
                 <span class="num">{{ r.rank }}</span>
@@ -343,8 +364,16 @@
         </div>
         {% endif %}
         {% else %}
-        <div class="card-box empty">이번 시즌 첫 1위의 주인공이 되어 보세요!</div>
+        <div class="card-box empty">{{ empty_text }}</div>
         {% endif %}
+    {% endmacro %}
+    <section id="rankTab">
+        <div class="range-toggle">
+            <button class="active" data-range="seasonBoard">이번 달</button>
+            <button data-range="overallBoard">전체</button>
+        </div>
+        <div id="seasonBoard">{{ board(rank_list, '이번 시즌 첫 1위의 주인공이 되어 보세요!') }}</div>
+        <div id="overallBoard" hidden>{{ board(overall_list, '아직 이 도서관의 기록이 없어요. 첫 1위의 주인공이 되어 보세요!') }}</div>
     </section>
 
     <!-- 서평 -->
@@ -372,6 +401,7 @@
             {% else %}
             <div class="empty">아직 이 도서관의 서평이 없어요.</div>
             {% endfor %}
+            <div class="pager" id="reviewPager" hidden></div>
         </div>
     </section>
 
@@ -417,10 +447,23 @@
     });
 
     // 서평 검색
+    const updateReviews = Game.paginate({
+        rows: [...document.querySelectorAll(".review")],
+        pager: document.getElementById("reviewPager"),
+        pageSize: 10,
+    });
     document.getElementById("reviewSearch").addEventListener("input", (e) => {
         const term = e.target.value.trim().toLowerCase();
-        document.querySelectorAll(".review").forEach((item) => {
-            item.hidden = term && !item.dataset.search.includes(term);
+        updateReviews((item) => !term || item.dataset.search.includes(term));
+    });
+
+    // 순위표: 이번 달 / 전체 전환
+    document.querySelectorAll(".range-toggle button").forEach((button) => {
+        button.addEventListener("click", () => {
+            document.querySelectorAll(".range-toggle button").forEach((b) => b.classList.toggle("active", b === button));
+            ["seasonBoard", "overallBoard"].forEach((id) => {
+                document.getElementById(id).hidden = id !== button.dataset.range;
+            });
         });
     });
 

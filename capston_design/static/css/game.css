@@ -207,3 +207,9 @@
   border-radius: 999px;
   background: var(--game-ink);
 }
+
+/* 목록 페이지 넘기기 */
+.pager { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 0 4px; font-size: 14px; color: var(--game-muted); }
+.pager button { border: 0; background: var(--game-soft); color: var(--game-ink); border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.pager button:disabled { opacity: .35; cursor: default; }
+.pager b { color: var(--game-ink); }

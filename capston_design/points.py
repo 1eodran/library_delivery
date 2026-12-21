@@ -146,20 +146,22 @@ def rebuild_points():
 
 # ---------- 시즌·순위 조회 ----------
 
-def season_library_points(start, end):
-    """{library_id: 시즌 포인트}"""
-    rows = db.session.query(PointEvent.library_id, func.sum(PointEvent.points)).filter(
-        PointEvent.library_id.isnot(None), PointEvent.created_at >= start, PointEvent.created_at < end
-    ).group_by(PointEvent.library_id).all()
-    return {library_id: int(points) for library_id, points in rows}
+def season_library_points(start=None, end=None):
+    """{library_id: 포인트}. 기간(start~end)을 주면 그 시즌, 안 주면 지금까지 누적"""
+    query = db.session.query(PointEvent.library_id, func.sum(PointEvent.points)).filter(
+        PointEvent.library_id.isnot(None))
+    if start:
+        query = query.filter(PointEvent.created_at >= start, PointEvent.created_at < end)
+    return {library_id: int(points) for library_id, points in query.group_by(PointEvent.library_id).all()}
 
 
-def season_ranking(library_id, start, end):
-    """[(user_id, 시즌 포인트)] 높은 순"""
+def season_ranking(library_id, start=None, end=None):
+    """[(user_id, 포인트)] 높은 순. 기간(start~end)을 주면 그 시즌, 안 주면 지금까지 누적"""
     total = func.sum(PointEvent.points)
-    rows = db.session.query(PointEvent.user_id, total).filter(
-        PointEvent.library_id == library_id, PointEvent.created_at >= start, PointEvent.created_at < end
-    ).group_by(PointEvent.user_id).order_by(desc(total), PointEvent.user_id).all()
+    query = db.session.query(PointEvent.user_id, total).filter(PointEvent.library_id == library_id)
+    if start:
+        query = query.filter(PointEvent.created_at >= start, PointEvent.created_at < end)
+    rows = query.group_by(PointEvent.user_id).order_by(desc(total), PointEvent.user_id).all()
     return [(user_id, int(points)) for user_id, points in rows]
 
 

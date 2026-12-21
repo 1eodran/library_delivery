@@ -46,8 +46,10 @@ def tier_for(points):
     return {**tier, "rank": index, "next": nxt, "progress": progress, "to_next": to_next}
 
 
-# ---------- 도서관 레벨 (이번 시즌 포인트) ----------
-LIBRARY_LEVELS = [0, 300, 800, 1500, 3000]  # Lv1 ~ Lv5 시작 포인트
+# ---------- 도서관 레벨 (누적 포인트) ----------
+# Lv1 ~ Lv10 시작 포인트. 도서관 레벨이 흔해지면 목록 끝에 숫자를 더하면 레벨이 늘어난다
+# (아이콘은 static/js/game.js의 MAX_BUILDING_LEVEL·LEVEL_COLORS도 같이 늘린다)
+LIBRARY_LEVELS = [0, 1000, 2500, 5000, 8000, 12000, 17000, 23000, 30000, 40000]
 
 
 def library_level(points):

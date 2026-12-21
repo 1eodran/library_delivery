@@ -17,7 +17,7 @@ bp = Blueprint('rank', __name__)
 
 @bp.route('/rank', methods=['GET'])
 def rank_page():
-    """도서관별 이번 시즌 순위, 이 도서관의 서평, 명예의 전당"""
+    """도서관별 이번 시즌·전체 순위, 이 도서관의 서평, 명예의 전당"""
     library_name = request.args.get('library')
     library = Library.query.filter_by(library_name=library_name).first() if library_name else None
     if not library:
@@ -25,14 +25,19 @@ def rank_page():
 
     today = date.today()
     start, end = game.season_range(today)
-    library_points = season_library_points(start, end).get(library.library_id, 0)
+    library_points = season_library_points().get(library.library_id, 0)  # 도서관 레벨은 누적 포인트
 
-    ranking = season_ranking(library.library_id, start, end)
-    users = {u.user_id: u for u in User.query.filter(User.user_id.in_([uid for uid, _ in ranking]))}
+    season = season_ranking(library.library_id, start, end)
+    overall = season_ranking(library.library_id)
+    users = {u.user_id: u for u in User.query.filter(User.user_id.in_([uid for uid, _ in overall]))}
     totals = user_totals(list(users))
-    rank_list = [{"rank": i + 1, "user_id": uid, "id": users[uid].id, "points": points,
-                  "tier": game.tier_for(totals.get(uid, 0))}
-                 for i, (uid, points) in enumerate(ranking)]
+
+    def to_rank_list(ranking):
+        return [{"rank": i + 1, "user_id": uid, "id": users[uid].id, "points": points,
+                 "tier": game.tier_for(totals.get(uid, 0))}
+                for i, (uid, points) in enumerate(ranking)]
+    rank_list = to_rank_list(season)
+    overall_list = to_rank_list(overall)
 
     # 이 도서관에서 남긴 서평 (최근 순)
     records = UserRecord.query.filter(UserRecord.library_id == library.library_id, UserRecord.isbn != '') \
@@ -44,13 +49,16 @@ def rank_page():
         if book_info:
             reviews.append({**record.to_dict(), **book_info, "id": writers.get(record.user_id)})
 
-    # 로그인한 사용자의 이번 시즌 순위 (gap: 한 단계 위와의 포인트 차이)
+    # 로그인한 사용자의 순위 (gap: 한 단계 위와의 포인트 차이)
     me = None
     user_id = request.args.get('user_id', type=int)
     user = db.session.get(User, user_id) if user_id else None
     if user:
         mine = next((r for r in rank_list if r["user_id"] == user_id), None)
+        mine_all = next((r for r in overall_list if r["user_id"] == user_id), None)
         me = {"id": user.id, "user_id": user_id, "of": len(rank_list),
+              "overall_rank": mine_all["rank"] if mine_all else None,
+              "overall_points": mine_all["points"] if mine_all else 0,
               "rank": mine["rank"] if mine else None,
               "points": mine["points"] if mine else 0,
               "gap": rank_list[mine["rank"] - 2]["points"] - mine["points"] if mine and mine["rank"] > 1 else None,
@@ -64,6 +72,7 @@ def rank_page():
         level=game.library_level(library_points),
         library_points=library_points,
         rank_list=rank_list,
+        overall_list=overall_list,
         reviews=reviews,
         me=me,
         champions=past_champions(library.library_id),
@@ -137,9 +146,8 @@ def api_me():
 
 @bp.route('/api/map', methods=['GET'])
 def api_map():
-    """홈 지도용: 도서관별 위치, 이번 시즌 포인트·레벨·1위"""
-    start, end = game.season_range(date.today())
-    points = season_library_points(start, end)
+    """홈 지도용: 도서관별 위치, 누적 포인트·레벨, 누적 1위"""
+    points = season_library_points()
     libraries_by_name = {l.library_name: l for l in Library.query.all()}
     result = []
     for item in LIBRARY_POSITIONS:
@@ -147,7 +155,7 @@ def api_map():
         if not library:
             continue
         library_points = points.get(library.library_id, 0)
-        ranking = season_ranking(library.library_id, start, end)
+        ranking = season_ranking(library.library_id)
         result.append({
             **item,
             "points": library_points,

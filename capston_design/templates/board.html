@@ -68,6 +68,7 @@
       <div class="empty"><i class="fa-solid fa-book-open"></i>아직 독서 기록이 없어요.</div>
       {% endfor %}
       <div class="empty" id="noResult" hidden>검색 결과가 없어요.</div>
+      <div class="pager" id="pager" hidden></div>
     </section>
   </main>
 
@@ -89,14 +90,12 @@
       searchInput.hidden = !searchInput.hidden;
       if (!searchInput.hidden) searchInput.focus();
     });
+    const records = [...document.querySelectorAll(".record")];
+    const updateList = Game.paginate({ rows: records, pager: document.getElementById("pager"), pageSize: 10 });
     searchInput.addEventListener("input", () => {
       const term = searchInput.value.trim().toLowerCase();
-      let shown = 0;
-      document.querySelectorAll(".record").forEach((item) => {
-        item.hidden = term && !item.dataset.search.includes(term);
-        if (!item.hidden) shown++;
-      });
-      document.getElementById("noResult").hidden = shown > 0 || !document.querySelector(".record");
+      const shown = updateList((item) => !term || item.dataset.search.includes(term));
+      document.getElementById("noResult").hidden = shown > 0 || !records.length;
     });
 
     async function updateLikes(recordId) {

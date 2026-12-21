@@ -103,7 +103,7 @@
         <p class="sentence">${esc(quote.highlight)}</p>
         ${quote.title ? `<p class="body">${esc(quote.title)}</p>` : ""}`);
       if (book) list.push(`
-        <p class="kicker">다음 달의 한 권</p>
+        <p class="kicker">다음 달, 이 책을 추천해요</p>
         <img class="book-cover" src="${esc(book.image || "/static/imgfile/noimage.png")}" alt="책 표지" onerror="this.onerror=null;this.src='/static/imgfile/noimage.png'">
         <p class="sentence">${esc(book.title)}</p>
         <p class="note" style="margin-top: 4px">${esc(book.author)}</p>
@@ -112,7 +112,7 @@
       const rows = [["기록 · 방문 · 공감", `${stats.records}개 · ${stats.visits}번 · ${stats.likes}개`]];
       if (library) rows.push(["자주 간 도서관", library.name]);
       if (quote) rows.push(["이달의 한 문장", quote.highlight]);
-      if (book) rows.push(["다음 달의 한 권", book.title]);
+      if (book) rows.push(["추천 도서", book.title]);
       const notes = {
         few: "기록을 3개 이상 남긴 달에는 AI가 한 달을 읽고 책도 추천해 드려요.",
         failed: "AI가 지금 응답하지 않아 숫자만 보여 드려요. 나중에 다시 열면 나머지 카드도 만들어 드릴게요.",

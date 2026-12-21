@@ -63,7 +63,7 @@
 | 구분 | 사용 기술 | 프로젝트에서 맡은 일 |
 | --- | --- | --- |
 | 백엔드 | Python 3.12, Flask, Flask-SQLAlchemy | 화면 · API, 주문 · 방문 · 기록 처리, 포인트 계산 |
-| 데이터베이스 | MySQL 8 | 회원, 주문, 독서 기록, 방문, 포인트, 배지 저장 |
+| 데이터베이스 | PostgreSQL (Supabase) | 회원, 주문, 독서 기록, 방문, 포인트, 배지 저장 |
 | 수집 | requests, BeautifulSoup (v1은 Selenium) | 창원시 도서관사업소 통합검색 결과를 검색할 때마다 크롤링 |
 | 인식 | OpenCV, Tesseract OCR, pyzbar | 사진 속 도서관명 인식, 책 뒷면 바코드에서 ISBN 읽기 |
 | 외부 API | 카카오맵 JavaScript API, 카카오 책 검색 API | 도서관 지도, ISBN으로 책 정보 조회, AI가 추천한 책 확인 |
@@ -77,7 +77,7 @@
 flowchart LR
     U["브라우저 (노트북 · 폰)<br/>Jinja 화면 · JS"]
     F["Flask<br/>localhost:5500"]
-    DB[("MySQL")]
+    DB[("PostgreSQL")]
     LIB["창원시 도서관사업소<br/>통합검색 사이트"]
     K["카카오 책 검색 API"]
     M["카카오맵 JS API"]
@@ -106,7 +106,7 @@ flowchart LR
 | --- | --- |
 | 실시간 크롤링 | 대출 · 소장 정보가 도서관사업소 사이트에만 있고 API나 공개 DB가 없음. 미리 모아 두면 대출 가능 여부가 금방 틀려짐 |
 | Flask | 관리자 기능이 필요 없고 구조를 직접 고칠 일이 많아, Django 대신 가벼운 Flask를 선택 |
-| MySQL | 회원 · 주문 · 주문 도서 · 기록 · 포인트처럼 서로 연결된 데이터를 외래 키로 묶기 위해 |
+| PostgreSQL | 회원 · 주문 · 주문 도서 · 기록 · 포인트처럼 서로 연결된 데이터를 외래 키로 묶기 위해 |
 | Docker | Tesseract 같은 시스템 프로그램까지 이미지 하나로 묶어 어느 서버에서든 같은 환경으로 실행 |
 
 ### 화면 흐름
@@ -289,7 +289,7 @@ AI는 틀릴 수 있다고 보고 역할을 나눴습니다.
 
 ### 내 PC에서 실행
 
-1. 사전 설치: Python 3.12, MySQL 8, [Tesseract-OCR](https://github.com/UB-Mannheim/tesseract/wiki) (`C:\Program Files\Tesseract-OCR`, 한국어 데이터 포함)
+1. 사전 설치: Python 3.12, PostgreSQL(또는 [Supabase](https://supabase.com) 프로젝트), [Tesseract-OCR](https://github.com/UB-Mannheim/tesseract/wiki) (`C:\Program Files\Tesseract-OCR`, 한국어 데이터 포함)
 2. 패키지 설치
 
    ```bash
@@ -297,7 +297,7 @@ AI는 틀릴 수 있다고 보고 역할을 나눴습니다.
    pip install -r requirements.txt
    ```
 
-3. MySQL에 `delivery_library` 데이터베이스를 만들고 `쿼리.sql`을 실행합니다.
+3. 빈 PostgreSQL 데이터베이스를 하나 준비합니다. 테이블은 앱이 처음 켜질 때 자동으로 만듭니다. (`쿼리.sql`은 v2까지 쓰던 MySQL용 구조라 더는 필요하지 않습니다)
 4. `.env.example`을 `.env`로 복사한 뒤 DB 접속 주소(`DATABASE_URL`)와 카카오 REST API 키, [Groq](https://console.groq.com) API 키(월간 리캡용)를 넣습니다. (`.env`는 git에서 제외됨)
 5. 실행
 
@@ -320,4 +320,4 @@ docker build -t delivery-library .
 docker run -p 5500:5500 --env-file .env delivery-library
 ```
 
-내 PC의 MySQL을 쓴다면 `.env`의 `DATABASE_URL`에서 `127.0.0.1`을 `host.docker.internal`로 바꿉니다. 카카오맵이 보이려면 접속하는 주소를 카카오 개발자 콘솔의 JavaScript SDK 도메인에 등록해야 합니다.
+내 PC의 Postgres를 쓴다면 `.env`의 `DATABASE_URL`에서 `127.0.0.1`을 `host.docker.internal`로 바꿉니다. 카카오맵이 보이려면 접속하는 주소를 카카오 개발자 콘솔의 JavaScript SDK 도메인에 등록해야 합니다.

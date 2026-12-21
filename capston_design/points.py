@@ -2,7 +2,7 @@
 점수 숫자와 티어·배지 조건은 game.py에 있다."""
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import desc
+from sqlalchemy import desc, extract
 from sqlalchemy.sql import func
 
 import game
@@ -40,8 +40,8 @@ def badge_stats(user_id, until):
         "streak": game.current_streak(active_dates(user_id, until), until.date()),
         "likes": LikesRecord.query.join(UserRecord, LikesRecord.record_id == UserRecord.record_id).filter(
             UserRecord.user_id == user_id, LikesRecord.created_at <= until).count(),
-        "early_visits": visits.filter(func.hour(LibraryVisit.visited_at) < 9).count(),
-        "night_records": records.filter(func.hour(UserRecord.visit_date) >= 22).count(),
+        "early_visits": visits.filter(extract("hour", LibraryVisit.visited_at) < 9).count(),
+        "night_records": records.filter(extract("hour", UserRecord.visit_date) >= 22).count(),
         "orders": Order.query.filter(Order.user_id == user_id, Order.created_at <= until).count(),
     }
 

@@ -65,7 +65,7 @@ v1(2024.09~2025.05)은 졸업작품으로 제출 · 발표한 버전입니다. v
 
 ```mermaid
 flowchart LR
-    U["모바일 브라우저<br/>Jinja 화면 · JS"]
+    U["브라우저 (노트북 · 폰)<br/>Jinja 화면 · JS"]
     F["Flask<br/>localhost:5500"]
     DB[("MySQL")]
     LIB["창원시 도서관사업소<br/>통합검색 사이트"]

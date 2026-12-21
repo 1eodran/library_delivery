@@ -38,25 +38,25 @@
 
 ## 주요 화면
 
-| 홈 · 도서관 지도 | 책 찾기 · 담기 |
-| :---: | :---: |
-| <img src="docs/screenshots/home.png" width="220" alt="누적 포인트에 따라 Lv4~Lv9 건물로 자란 창원시 도서관 지도"> | <img src="docs/screenshots/delivery_cart.png" width="220" alt="도서관을 고르고 검색한 책을 담는 화면"> |
-| 도서관 15곳이 누적 포인트에 따라 Lv1~Lv10 건물로 자랍니다. 레벨이 오를 때마다 층, 깃발, 왕관, 날개, 돔이 더해집니다. 지도는 창원시 경계 안으로 고정됩니다. | 도서관을 고르고 검색하면 대출 가능 여부가 함께 나옵니다. 한 번에 5권까지 담을 수 있습니다. |
+<table>
+<tr><th width="50%">홈 · 도서관 지도</th><th width="50%">책 찾기 · 담기</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/home.png" width="220" alt="누적 포인트에 따라 Lv4~Lv9 건물로 자란 창원시 도서관 지도"><br>도서관 15곳이 누적 포인트에 따라 Lv1~Lv10 건물로 자랍니다. 레벨이 오를 때마다 층, 깃발, 왕관, 날개, 돔이 더해집니다. 지도는 창원시 경계 안으로 고정됩니다.</td><td align="center" valign="top"><img src="docs/screenshots/delivery_cart.png" width="220" alt="도서관을 고르고 검색한 책을 담는 화면"><br>도서관을 고르고 검색하면 대출 가능 여부가 함께 나옵니다. 한 번에 5권까지 담을 수 있습니다.</td></tr>
+</table>
 
-| 주문 내역 | 독서 기록 |
-| :---: | :---: |
-| <img src="docs/screenshots/delivery_orders.png" width="220" alt="주문 단계와 반납일을 보여 주는 주문 내역"> | <img src="docs/screenshots/record.png" width="220" alt="인상 깊은 문구와 메모를 담은 기록 상세"> |
-| 배송 → 대출 → 반납 요청 → 반납 완료 단계와 반납일을 보여 줍니다. 반납은 버튼 하나로 신청합니다. | 바코드나 ISBN으로 책을 찾아 인상 깊은 문구와 메모를 남기고, 다른 사람의 기록에 공감합니다. |
+<table>
+<tr><th width="50%">주문 내역</th><th width="50%">독서 기록</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/delivery_orders.png" width="220" alt="주문 단계와 반납일을 보여 주는 주문 내역"><br>배송 → 대출 → 반납 요청 → 반납 완료 단계와 반납일을 보여 줍니다. 반납은 버튼 하나로 신청합니다.</td><td align="center" valign="top"><img src="docs/screenshots/record.png" width="220" alt="인상 깊은 문구와 메모를 담은 기록 상세"><br>바코드나 ISBN으로 책을 찾아 인상 깊은 문구와 메모를 남기고, 다른 사람의 기록에 공감합니다.</td></tr>
+</table>
 
-| 내 정보 | 도서관 순위 |
-| :---: | :---: |
-| <img src="docs/screenshots/profile.png" width="220" alt="티어와 연속 활동, 활동 달력"> | <img src="docs/screenshots/rank.png" width="220" alt="도서관 레벨과 누적 포인트, 이번 달 · 전체 순위 탭"> |
-| 티어(브론즈~다이아), 연속 활동 일수, 활동 달력, 배지 15종의 진행도를 봅니다. | 도서관마다 이용자 순위를 **이번 달**과 **전체(누적)** 로 나눠 봅니다. 도서관 레벨은 누적 포인트로 정해져 새 달이 와도 초기화되지 않고, 지난 시즌 1위는 명예의 전당에 남습니다. |
+<table>
+<tr><th width="50%">내 정보</th><th width="50%">도서관 순위</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/profile.png" width="220" alt="티어와 연속 활동, 활동 달력"><br>티어(브론즈~다이아), 연속 활동 일수, 활동 달력, 배지 15종의 진행도를 봅니다.</td><td align="center" valign="top"><img src="docs/screenshots/rank.png" width="220" alt="도서관 레벨과 누적 포인트, 이번 달 · 전체 순위 탭"><br>도서관마다 이용자 순위를 <b>이번 달</b>과 <b>전체(누적)</b> 로 나눠 봅니다. 도서관 레벨은 누적 포인트로 정해져 새 달이 와도 초기화되지 않고, 지난 시즌 1위는 명예의 전당에 남습니다.</td></tr>
+</table>
 
-| 월간 리캡 · 이달의 나 | 월간 리캡 · 다음 달 추천 책 |
-| :---: | :---: |
-| <img src="docs/screenshots/recap_theme.png" width="220" alt="한 달의 문구를 읽고 AI가 쓴 한마디"> | <img src="docs/screenshots/recap_book.png" width="220" alt="AI가 추천한 책과 이유"> |
-| 한 달 동안 남긴 문구를 AI가 읽고 한마디로 정리합니다. 지난달과 달라진 점도 알려 줍니다. | 그 문구와 이어지는 책 한 권을 이유와 함께 추천합니다. |
+<table>
+<tr><th width="50%">월간 리캡 · 이달의 나</th><th width="50%">월간 리캡 · 다음 달 추천 책</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/recap_theme.png" width="220" alt="한 달의 문구를 읽고 AI가 쓴 한마디"><br>한 달 동안 남긴 문구를 AI가 읽고 한마디로 정리합니다. 지난달과 달라진 점도 알려 줍니다.</td><td align="center" valign="top"><img src="docs/screenshots/recap_book.png" width="220" alt="AI가 추천한 책과 이유"><br>그 문구와 이어지는 책 한 권을 이유와 함께 추천합니다.</td></tr>
+</table>
 
 > 주문 내역, 기록 상세, 책 정보 화면의 책 · 문구는 예시로 넣은 데이터입니다. 나머지 화면(10개씩 나눠 보는 기록 목록, 대출 신청, 배지)은 [docs/screenshots](docs/screenshots)에 있습니다.
 

@@ -98,6 +98,19 @@ class UserBadge(db.Model):
     __table_args__ = (db.UniqueConstraint('user_id', 'badge_code', name='unique_user_badge'),)
 
 
+# ---------- 월간 리캡 ----------
+
+class MonthlyRecap(db.Model):
+    """끝난 달의 리캡. 한 번 만들면 다시 만들지 않는다."""
+    __tablename__ = 'monthly_recaps'
+    recap_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.user_id', ondelete='CASCADE'), nullable=False)
+    month = db.Column(db.String(7), nullable=False)  # 예: 2026-11
+    data = db.Column(db.JSON, nullable=False)        # 숫자, AI가 쓴 글, 추천책 (recap.py의 build_recap)
+    created_at = db.Column(db.DateTime, default=db.func.now())
+    __table_args__ = (db.UniqueConstraint('user_id', 'month', name='unique_user_month_recap'),)
+
+
 # ---------- 도서 배달 ----------
 
 class Order(db.Model):

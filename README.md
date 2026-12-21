@@ -10,8 +10,9 @@
 | :---: | :---: | --- |
 | **v1** | 2024.09 – 2025.05 | 졸업작품 제출 · 발표 |
 | **v2** | 2026.10 | 배달 앱 같은 화면, 포인트 · 랭킹, 백엔드 분리, Docker 배포 준비 |
+| **v3** | 2026.12 | AI 월간 리캡과 책 추천 |
 
-[기획 배경](#기획-배경) · [주요 화면](#주요-화면) · [아키텍처](#아키텍처) · [v1 → v2](#v1--v2-고도화) · [트러블슈팅](#트러블슈팅) · [실행 방법](#실행-방법)
+[기획 배경](#기획-배경) · [주요 화면](#주요-화면) · [아키텍처](#아키텍처) · [v1 → v2](#v1--v2-고도화) · [v3 월간 리캡](#v3-월간-리캡) · [트러블슈팅](#트러블슈팅) · [실행 방법](#실행-방법)
 
 | 창원시 도서관 13곳 | 배달 신청 | 졸업작품 평가 |
 | :---: | :---: | :---: |
@@ -50,6 +51,11 @@
 | <img src="docs/screenshots/profile.png" width="220" alt="티어와 연속 활동, 활동 달력"> | <img src="docs/screenshots/rank.png" width="220" alt="도서관별 월간 순위와 명예의 전당"> |
 | 티어(브론즈~다이아), 연속 활동 일수, 활동 달력, 배지 15종의 진행도를 봅니다. | 도서관마다 이번 달 이용자 순위가 매겨지고, 지난 시즌 1위는 명예의 전당에 남습니다. |
 
+| 월간 리캡 · 이달의 나 | 월간 리캡 · 다음 달의 한 권 |
+| :---: | :---: |
+| <img src="docs/screenshots/recap_theme.png" width="220" alt="한 달의 문구를 읽고 AI가 쓴 한마디"> | <img src="docs/screenshots/recap_book.png" width="220" alt="AI가 추천한 책과 이유"> |
+| 한 달 동안 남긴 문구를 AI가 읽고 한마디로 정리합니다. 지난달과 달라진 점도 알려 줍니다. | 그 문구와 이어지는 책 한 권을 이유와 함께 추천합니다. |
+
 > 주문 내역과 기록 화면의 책 · 문구는 예시로 넣은 데이터입니다. 나머지 화면(기록 목록, 책 정보, 대출 신청, 배지)은 [docs/screenshots](docs/screenshots)에 있습니다.
 
 ## 기술 스택
@@ -60,7 +66,8 @@
 | 데이터베이스 | MySQL 8 | 회원, 주문, 독서 기록, 방문, 포인트, 배지 저장 |
 | 수집 | requests, BeautifulSoup (v1은 Selenium) | 창원시 도서관사업소 통합검색 결과를 검색할 때마다 크롤링 |
 | 인식 | OpenCV, Tesseract OCR, pyzbar | 사진 속 도서관명 인식, 책 뒷면 바코드에서 ISBN 읽기 |
-| 외부 API | 카카오맵 JavaScript API, 카카오 책 검색 API | 도서관 지도, ISBN으로 책 정보 조회 |
+| 외부 API | 카카오맵 JavaScript API, 카카오 책 검색 API | 도서관 지도, ISBN으로 책 정보 조회, AI가 추천한 책 확인 |
+| AI | Groq API (`openai/gpt-oss-120b`) | 월간 리캡 글과 책 추천 (v3) |
 | 프론트엔드 | Jinja 템플릿, 바닐라 JS, Pretendard | 모바일 화면, 카메라 촬영, 장바구니 |
 | 배포 | Docker, gunicorn | Tesseract까지 묶은 서버 이미지 (v2, 배포 준비) |
 
@@ -74,12 +81,14 @@ flowchart LR
     LIB["창원시 도서관사업소<br/>통합검색 사이트"]
     K["카카오 책 검색 API"]
     M["카카오맵 JS API"]
+    G["Groq LLM API"]
     O["OpenCV · Tesseract<br/>pyzbar"]
 
     U -->|"검색 · 주문 · 기록 · 방문"| F
     F -->|"회원 · 주문 · 기록 · 포인트"| DB
     F -->|"검색할 때마다 크롤링"| LIB
-    F -->|"ISBN"| K
+    F -->|"ISBN · 추천책 확인"| K
+    F -->|"이달의 문구 · 메모"| G
     F -->|"사진"| O
     U -->|"도서관 지도"| M
 
@@ -88,7 +97,7 @@ flowchart LR
     classDef external fill:#fff4df,stroke:#ac823a,color:#513a15
     class U client
     class F,O app
-    class DB,LIB,K,M external
+    class DB,LIB,K,M,G external
 ```
 
 도서관 소장 정보는 DB에 미리 담아 두지 않고 검색할 때마다 도서관사업소 사이트에서 가져옵니다. 대출 가능 여부가 계속 바뀌기 때문입니다. 지도는 브라우저가 카카오맵을 직접 불러 그립니다.
@@ -145,6 +154,7 @@ erDiagram
     libraries ||--o{ library_visits : "방문한 도서관"
     users ||--o{ point_events : "포인트"
     users ||--o{ user_badges : "배지"
+    users ||--o{ monthly_recaps : "월간 리캡"
 ```
 
 | 테이블 | 저장하는 내용 |
@@ -153,6 +163,7 @@ erDiagram
 | `user_record` · `likes_record` | ISBN, 인상 깊은 문구, 메모, 공감 수와 누가 공감했는지 |
 | `library_visits` | 방문한 도서관과 인증 방법(사진 인식 · 직접 선택) |
 | `point_events` · `user_badges` | 포인트를 받은 이유와 점수, 받은 배지. 순위와 티어는 이 기록을 합산해 계산 |
+| `monthly_recaps` | 끝난 달의 리캡. 한 번 만들면 저장해 두고 다시 씀 |
 
 포인트를 합계 숫자 하나로 두지 않고 받은 이유마다 한 줄씩 남깁니다. 그래서 점수 규칙을 바꾸면 `flask --app app rebuild-points`로 지난 활동 전체에 다시 적용할 수 있습니다.
 
@@ -165,13 +176,15 @@ library_delivery/
 ├── capston_design/                # Flask 앱
 │   ├── app.py                     # 앱 설정 · 실행
 │   ├── models.py                  # DB 테이블
-│   ├── routes/                    # 화면 · API (pages, auth, records, visit, rank, delivery)
+│   ├── routes/                    # 화면 · API (pages, auth, records, visit, rank, recap, delivery)
 │   ├── books.py                   # 카카오 책 검색
+│   ├── recap.py                   # 월간 리캡 (숫자 계산, AI 호출, 추천책 확인)
 │   ├── scan.py                    # 바코드 · 도서관명 인식
 │   ├── libraries.py               # 도서관 목록 · 좌표
 │   ├── points.py                  # 포인트 · 배지 지급, 시즌 순위 계산
 │   ├── game.py                    # 포인트 · 티어 · 배지 규칙
 │   ├── seed_test_data.py          # 테스트 데이터 생성
+│   ├── tests/                     # 자동 테스트 (pytest)
 │   ├── templates/, static/        # 화면 (Jinja), css · js · 지도 경계 데이터
 │   ├── 쿼리.sql                   # DB 테이블 생성
 │   └── Dockerfile                 # 배포용 이미지
@@ -193,6 +206,7 @@ library_delivery/
 | 바코드 인식 · ISBN 조회 | POST | `/scan-barcode`, `/submit-isbn` |
 | 독서 기록 작성 · 수정 · 삭제 · 공감 | POST, POST, DELETE, POST | `/contentwrite`, `/update_record/<id>`, `/delete_record/<id>`, `/update_likes` |
 | 도서관 순위 · 지도 데이터 · 내 정보 | GET | `/rank`, `/api/map`, `/api/me` |
+| 월간 리캡 화면 · 내용 | GET, POST | `/recap?month=YYYY-MM`, `/api/recap` |
 | 회원가입 · 로그인 · 아이디 중복 확인 | POST | `/join_done`, `/login_action`, `/check_id_duplicate` |
 
 ## v1 → v2 고도화
@@ -206,6 +220,25 @@ library_delivery/
 | 백엔드 구조 | `app.py` 한 파일 | 화면 · 인증 · 기록 · 방문 · 랭킹 · 배달별 파일로 분리 (`routes/`) |
 | 배포 | 발표 · 시연 때 ngrok으로 임시 공개 | Docker 이미지로 묶어 서버 배포 준비 |
 | AI 활용 | GPT로 모르는 코드와 기술을 추천받고 검토 | Claude + Superpowers로 계획을 다시 세움. UX 구상과 구조 분리 지시 · 검토는 직접 |
+
+## v3 월간 리캡
+
+끝난 달의 기록을 카드로 넘겨 보며 돌아보고, 마지막에 다음 달에 읽을 책 한 권을 추천받습니다. 내 정보 화면에서 엽니다.
+
+AI는 틀릴 수 있다고 보고 역할을 나눴습니다.
+
+| 내용 | 만드는 곳 | 이유 |
+| --- | --- | --- |
+| 기록 · 방문 · 공감 수, 도서관 순위 | DB | 숫자는 AI에게 맡기지 않음 |
+| 이달의 한마디 | AI | 여러 문구의 공통된 생각을 읽는 일 |
+| 이달의 한 문장 | AI가 기록 번호만 고르고 원문은 DB에서 | AI가 문구를 바꿔 쓰는 것을 막음 |
+| 다음 달의 한 권 | AI가 후보 5권을 내고 카카오 책 검색으로 확인 | 실제로 있고 아직 읽지 않은 책만 보여 줌 |
+
+- **모델 선택.** 테스트 데이터로 만든 리캡 5개를 두 모델에 똑같이 보냈습니다. `gpt-oss-20b`는 5개 모두 답변 형식이 깨졌고, `gpt-oss-120b`는 5개 모두 성공해 응답에 2.9~4.5초가 걸렸습니다.
+- **책 확인.** 처음에는 후보 25권 중 11권만 통과했습니다. 없는 책도 있었지만 '도스토옙스키 · 도스토예프스키'처럼 저자 표기가 달라 떨어진 책도 있어, 성이 비슷하면 같은 저자로 보도록 고치고 프롬프트도 다듬었습니다. 다시 만든 후보 25권은 21권이 통과했습니다.
+- **무료 한도.** 분당 8,000토큰을 넘지 않도록 기록은 최대 30개까지 고르게 골라 보내고, 한도에 걸리면 30초 안에서 한 번 기다렸다 다시 시도합니다.
+- **실패 대비.** AI가 응답하지 않으면 숫자 카드만 보여 주고, 다음에 열 때 다시 만듭니다.
+- **개인정보.** 책 정보와 문구, 메모만 보내고 이름과 아이디는 보내지 않습니다.
 
 ## 트러블슈팅
 
@@ -265,7 +298,7 @@ library_delivery/
    ```
 
 3. MySQL에 `delivery_library` 데이터베이스를 만들고 `쿼리.sql`을 실행합니다.
-4. `.env.example`을 `.env`로 복사한 뒤 DB 접속 주소(`DATABASE_URL`)와 카카오 REST API 키를 넣습니다. (`.env`는 git에서 제외됨)
+4. `.env.example`을 `.env`로 복사한 뒤 DB 접속 주소(`DATABASE_URL`)와 카카오 REST API 키, [Groq](https://console.groq.com) API 키(월간 리캡용)를 넣습니다. (`.env`는 git에서 제외됨)
 5. 실행
 
    ```bash
@@ -275,6 +308,7 @@ library_delivery/
    `http://localhost:5500`에 접속합니다. 같은 와이파이의 휴대폰에서는 `http://<PC IP>:5500`으로 접속합니다.
 
 6. (선택) 테스트 데이터 생성: `python seed_test_data.py`. 테스트 사용자의 비밀번호는 아이디와 같습니다.
+7. (선택) 자동 테스트: `pip install pytest` 후 `python -m pytest tests`. DB와 API 없이 실행됩니다.
 
 ### Docker로 실행
 

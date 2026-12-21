@@ -10,3 +10,6 @@ ChangwonLib_image/lib_image.zip
 
 # 환경 변수 (키·DB 비밀번호). 예시는 capston_design/.env.example
 .env
+
+# ����ȯ��
+.venv/

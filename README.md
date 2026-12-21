@@ -120,6 +120,7 @@ flowchart TB
     WRITE["문구 · 메모 기록"]
     BOARD["기록 목록 · 공감"]
     RANK["도서관 순위 · 내 정보"]
+    RECAP["월간 리캡<br/>한 달 요약 · 이달의 나 · 추천 책"]
 
     HOME -->|"책 배달"| SEARCH
     SEARCH -->|"담기"| CART
@@ -132,9 +133,12 @@ flowchart TB
     WRITE --> BOARD
     VISIT -->|"포인트"| RANK
     WRITE -->|"포인트"| RANK
+    WRITE -->|"한 달 기록 (AI가 읽음)"| RECAP
+    HOME -->|"한 달이 끝나면"| RECAP
+    RECAP -->|"추천 책 정보 보기"| SCAN
 
     classDef main fill:#e7f4f0,stroke:#347665,color:#143e36
-    class HOME,ORDERS,RANK main
+    class HOME,ORDERS,RANK,RECAP main
 ```
 
 ### 데이터 모델

@@ -27,10 +27,6 @@ def scan_library():
         image_data = np.frombuffer(base64.b64decode(base64_string), np.uint8)
         image = cv2.imdecode(image_data, cv2.IMREAD_COLOR)
 
-        # 인식이 안 될 때 확인할 수 있도록 마지막으로 찍은 사진을 남긴다
-        cv2.imwrite("captured_image.jpg", image)
-        print("이미지 저장 완료: captured_image.jpg")
-
         library_name = extract_library_name(image)
         if library_name=="의창도서관" or library_name=="창원시립도서관":
             library_name="창원중앙도서관"

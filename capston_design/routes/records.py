@@ -29,11 +29,6 @@ def scan_barcode():
     npimg = np.frombuffer(base64.b64decode(image_data), np.uint8)
     img = cv2.imdecode(npimg, cv2.IMREAD_COLOR)
 
-    # 인식이 안 될 때 확인할 수 있도록 마지막으로 찍은 사진을 남긴다
-    capture_path = "captured_barcode_image.jpg"
-    cv2.imwrite(capture_path, img)
-    print(f"이미지 저장 완료: {capture_path}")
-
     isbn = extract_isbn_from_image(img)
     print("인식된 ISBN:", isbn)
     if isbn:

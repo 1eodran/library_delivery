@@ -15,6 +15,8 @@ import random
 import sys
 from datetime import datetime, timedelta
 
+from werkzeug.security import generate_password_hash
+
 import models as m
 from app import app
 from points import rebuild_points
@@ -220,7 +222,7 @@ def main():
     random.shuffle(plan)
     users = []
     for i, uid in enumerate(USER_IDS):
-        user = m.User(username=NAMES[i], id=uid, password=uid, age=random.randint(18, 45), email=f"{uid}@example.com")
+        user = m.User(username=NAMES[i], id=uid, password=generate_password_hash(uid), age=random.randint(18, 45), email=f"{uid}@example.com")
         m.db.session.add(user)
         level = plan[i]
         users.append({

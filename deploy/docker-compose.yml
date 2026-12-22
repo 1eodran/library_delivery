@@ -1,0 +1,15 @@
+# 서버의 80·443을 받아 배달도서관(5500)과 CNC(8501)로 넘기는 Caddy. 리눅스 서버(EC2)용
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    network_mode: host  # 두 프로젝트가 서버 안 127.0.0.1로만 열려 있어서 필요하다
+    environment:
+      LIBRARY_DOMAIN: ${LIBRARY_DOMAIN:?deploy/.env에 넣으세요}
+      CNC_DOMAIN: ${CNC_DOMAIN:?deploy/.env에 넣으세요}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data  # 발급받은 인증서
+
+volumes:
+  caddy-data:

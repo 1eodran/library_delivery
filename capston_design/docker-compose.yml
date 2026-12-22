@@ -1,0 +1,39 @@
+# 배달도서관 웹 서버 + MySQL
+#   docker compose up -d --build     실행 (http://localhost:5500)
+#   docker compose down              멈춤 (데이터는 db-data 볼륨에 남음)
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    # 순위 시즌·시간대 배지가 한국 시간 기준이라 시간대를 맞춘다. performance-schema는 작은 서버의 메모리를 아끼려고 끈다
+    command: --default-time-zone=+09:00 --performance-schema=OFF
+    environment:
+      MYSQL_DATABASE: delivery_library
+      MYSQL_USER: library
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?.env에 MYSQL_PASSWORD를 넣으세요}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - db-data:/var/lib/mysql
+      # 볼륨이 비어 있는 첫 실행 때만 테스트용 가상 데이터를 넣는다
+      - ../db_backup/delivery_library.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # 첫 실행의 준비용 임시 서버는 TCP를 받지 않으므로 127.0.0.1로 확인한다
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ulibrary -p$$MYSQL_PASSWORD"]
+      interval: 5s
+      retries: 30
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql+pymysql://library:${MYSQL_PASSWORD}@db:3306/delivery_library
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:5500:5500"  # 이 컴퓨터에서만 접속. 외부 공개는 deploy/의 Caddy가 맡는다
+
+volumes:
+  db-data:

@@ -1,0 +1,8 @@
+# 도메인별로 요청을 나누고 HTTPS 인증서를 자동으로 발급·갱신한다
+{$LIBRARY_DOMAIN} {
+	reverse_proxy 127.0.0.1:5500
+}
+
+{$CNC_DOMAIN} {
+	reverse_proxy 127.0.0.1:8501
+}

@@ -188,7 +188,9 @@ library_delivery/
 │   ├── tests/                     # 자동 테스트 (pytest)
 │   ├── templates/, static/        # 화면 (Jinja), css · js · 지도 경계 데이터
 │   ├── 쿼리.sql                   # DB 테이블 생성
-│   └── Dockerfile                 # 배포용 이미지
+│   ├── Dockerfile                 # 배포용 이미지
+│   └── docker-compose.yml         # 웹 서버 + MySQL 실행
+├── deploy/                        # AWS 배포 안내, HTTPS(Caddy), DB 백업
 ├── db_backup/                     # DB 백업 (테스트용 가상 데이터)
 ├── docs/screenshots/              # README 화면 이미지
 ├── presentations/                 # v1 발표자료, 졸업논문, 시연영상
@@ -327,12 +329,13 @@ AI는 틀릴 수 있다고 보고 역할을 나눴습니다.
 
 ### Docker로 실행
 
-Tesseract와 바코드 라이브러리가 이미지에 함께 설치됩니다. DB는 따로 준비하고, 접속 주소와 키는 환경 변수로 넣습니다.
+웹 서버와 MySQL이 함께 켜지고, Tesseract와 바코드 라이브러리, 테스트용 가상 데이터까지 준비됩니다. `.env.example`을 `.env`로 복사해 API 키와 `MYSQL_PASSWORD`를 넣은 뒤 실행합니다.
 
 ```bash
 cd capston_design
-docker build -t delivery-library .
-docker run -p 5500:5500 --env-file .env delivery-library
+docker compose up -d --build
 ```
 
-내 PC의 MySQL을 쓴다면 `.env`의 `DATABASE_URL`에서 `127.0.0.1`을 `host.docker.internal`로 바꿉니다. 카카오맵이 보이려면 접속하는 주소를 카카오 개발자 콘솔의 JavaScript SDK 도메인에 등록해야 합니다.
+브라우저에서 `http://localhost:5500`으로 접속합니다. `docker compose down`으로 멈춰도 데이터는 남습니다. AWS에 올리는 방법은 [deploy/README.md](deploy/README.md)에 있습니다.
+
+카카오맵이 보이려면 접속하는 주소를 카카오 개발자 콘솔의 JavaScript SDK 도메인에 등록해야 합니다.

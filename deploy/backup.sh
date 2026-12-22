@@ -4,9 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source .env
 
-file="library_$(date +%F).sql.gz"
-trap 'rm -f "/tmp/$file"' EXIT
+latest="$HOME/library_latest.sql.gz"  # 서버에는 가장 최근 것 하나만 덮어써서 남긴다
 docker compose -f ../capston_design/docker-compose.yml exec -T db sh -c \
   'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump -ulibrary --single-transaction --no-tablespaces delivery_library' \
-  | gzip > "/tmp/$file"
-aws s3 cp "/tmp/$file" "s3://$BACKUP_BUCKET/$file"
+  | gzip > "$latest"
+aws s3 cp "$latest" "s3://$BACKUP_BUCKET/library_$(date +%F).sql.gz"

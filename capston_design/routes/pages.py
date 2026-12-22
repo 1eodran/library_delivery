@@ -1,7 +1,13 @@
 """데이터 없이 화면만 여는 주소"""
-from flask import Blueprint, render_template
+from flask import Blueprint, current_app, render_template
 
 bp = Blueprint('pages', __name__)
+
+
+@bp.route('/favicon.ico')
+def favicon():
+    """브라우저 탭 아이콘. 모든 화면에서 브라우저가 이 주소를 알아서 부른다."""
+    return current_app.send_static_file('img/favicon.svg')
 
 
 @bp.route('/')

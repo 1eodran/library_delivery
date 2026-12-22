@@ -1,5 +1,6 @@
 """DB 테이블 정의 (SQLAlchemy)"""
 from flask_sqlalchemy import SQLAlchemy
+from werkzeug.security import generate_password_hash
 
 db = SQLAlchemy()
 
@@ -11,7 +12,7 @@ class User(db.Model):
     user_id = db.Column(db.Integer, primary_key=True, autoincrement=True)  # 내부 번호
     username = db.Column(db.String(50), nullable=False)                    # 이름
     id = db.Column(db.String(50), unique=True, nullable=False)             # 로그인 아이디
-    password = db.Column(db.String(50), nullable=False)
+    password = db.Column(db.String(255), nullable=False)                   # 해시값 (원문은 저장하지 않음)
     age = db.Column(db.Integer, nullable=False)
     email = db.Column(db.String(50), unique=True, nullable=False)
 
@@ -133,6 +134,13 @@ class OrderDetails(db.Model):
     loan_status = db.Column(db.String(50), default="배송중")  # 배송중 / 대출중 / 수거중 / 반납완료
 
 
+def hash_plain_passwords():
+    """예전에 원문으로 저장한 비밀번호를 해시로 바꾼다. 이미 바꾼 것은 건너뛴다."""
+    for user in User.query.filter(~User.password.startswith('scrypt:')):
+        user.password = generate_password_hash(user.password)
+    db.session.commit()
+
+
 def init_db():
     """테이블이 없으면 만든다. 앱 컨텍스트 안에서 호출."""
     db.create_all()
@@ -140,3 +148,9 @@ def init_db():
     if 'created_at' not in [c['name'] for c in db.inspect(db.engine).get_columns('likes_record')]:
         with db.engine.begin() as conn:
             conn.execute(db.text("ALTER TABLE likes_record ADD COLUMN created_at DATETIME DEFAULT CURRENT_TIMESTAMP"))
+    # 예전 users.password는 50자라 해시가 들어가지 않으므로 먼저 늘린다
+    password = next(c for c in db.inspect(db.engine).get_columns('users') if c['name'] == 'password')
+    if password['type'].length < 255:
+        with db.engine.begin() as conn:
+            conn.execute(db.text("ALTER TABLE users MODIFY password VARCHAR(255) NOT NULL"))
+    hash_plain_passwords()

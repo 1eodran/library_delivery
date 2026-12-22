@@ -1,5 +1,6 @@
 """회원가입·로그인"""
 from flask import Blueprint, jsonify, request
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from models import db, User
 
@@ -19,7 +20,7 @@ def join_done():
         return jsonify({"error": "모든 필드를 입력해야 합니다."}), 400
 
     try:
-        new_user = User(username=username, id=user_id, password=password, age=age, email=email)
+        new_user = User(username=username, id=user_id, password=generate_password_hash(password), age=age, email=email)
         db.session.add(new_user)
         db.session.commit()
         return jsonify({"message": "회원가입이 완료되었습니다."}), 201
@@ -37,14 +38,12 @@ def login_action():
     password = data.get('password')
     user_id = User.query.filter_by(id=id).first()
 
-    print(data)
-
     if not id or not password:
         return jsonify({"error": "아이디와 비밀번호를 모두 입력하세요."}), 400
 
     try:
         user = User.query.filter_by(id=id).first()
-        if user and user.password == password:
+        if user and check_password_hash(user.password, password):
             return jsonify({"message": "로그인 성공!","id": id, "user_id":user_id.user_id, "token": "example_token"}), 200
         else:
             return jsonify({"error": "아이디 또는 비밀번호가 잘못되었습니다."}), 401

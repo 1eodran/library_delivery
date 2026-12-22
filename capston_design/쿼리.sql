@@ -3,7 +3,7 @@ CREATE TABLE users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,  -- 디비에서 관리되는 순차적인 ID
     username VARCHAR(50) NOT NULL,              -- 이름
     id VARCHAR(50) NOT NULL UNIQUE,   -- 아이디 (중복 불가)
-    password VARCHAR(50) NOT NULL,         -- 비밀번호
+    password VARCHAR(255) NOT NULL,        -- 비밀번호 (해시값)
     age INT NOT NULL,                       -- 나이
     email VARCHAR(50) NOT NULL UNIQUE      -- 이메일 (중복 불가)
 );

@@ -67,6 +67,7 @@
 | AI | Groq API (`openai/gpt-oss-120b`) | 월간 리캡 글과 책 추천 (v3) |
 | 프론트엔드 | Jinja 템플릿, 바닐라 JS, Pretendard | 모바일 화면, 카메라 촬영, 장바구니 |
 | 배포 | Docker, gunicorn | Tesseract까지 묶은 서버 이미지 (v2, 배포 준비) |
+| CI | GitHub Actions | PR마다 pytest와 Docker 빌드 검사, main에 병합되면 이미지를 GHCR에 올림 |
 
 ## 아키텍처
 

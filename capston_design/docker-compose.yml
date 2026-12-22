@@ -24,6 +24,7 @@ services:
 
   web:
     build: .
+    image: ghcr.io/1eodran/library_delivery
     restart: unless-stopped
     depends_on:
       db:

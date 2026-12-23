@@ -1,20 +1,17 @@
 # 월간 리캡 구현 계획
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
-
 **Goal:** 끝난 달의 독서 기록을 카드 6장으로 돌아보고 AI가 다음 책 한 권을 추천한다.
 
 **Architecture:** `recap.py`가 DB 숫자, AI 호출, 책 확인, 저장을 맡고 `routes/recap.py`는 주소만 잇는다. 화면은 껍데기를 먼저 열고 `POST /api/recap`으로 내용을 받는다.
 
 **Tech Stack:** Flask, SQLAlchemy, requests, Groq API, pytest(SQLite 메모리 DB)
 
-**Spec:** `docs/superpowers/specs/2026-12-21-monthly-recap-design.md`
+**Spec:** `docs/recap/design.md`
 
 ## Global Constraints
 
 - 새 패키지를 서버에 추가하지 않는다(Groq도 `requests`로 호출).
 - 이름과 아이디는 AI에 보내지 않는다.
-- 커밋과 PR에 Claude 기여자 표시를 넣지 않는다.
 
 ## Review Focus
 

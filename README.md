@@ -206,11 +206,10 @@ library_delivery/
 ├── deploy/                        # AWS 배포 안내, HTTPS(Caddy), DB 백업
 ├── db_backup/                     # DB 백업 (테스트용 가상 데이터)
 ├── docs/screenshots/              # README 화면 이미지
-├── presentations/                 # v1 발표자료, 졸업논문, 시연영상
-└── ChangwonLib_image/             # 도서관 사진 압축파일 (두 조각)
+└── presentations/                 # v1 발표자료, 졸업논문
 ```
 
-도서관 사진은 100MB 제한 때문에 나눠 올렸습니다. PowerShell에서 `cmd /c copy /b lib_image.zip.001+lib_image.zip.002 lib_image.zip`으로 합칩니다.
+v1 시연영상과 인식 테스트에 쓴 도서관 사진은 [v1.0 릴리스](https://github.com/1eodran/library_delivery/releases/tag/v1.0)에서 받을 수 있습니다.
 
 ## 주요 API
 
@@ -236,7 +235,6 @@ library_delivery/
 | 참여 요소 | 독서 기록 · 도서관 혼잡도 | 여기에 포인트, 티어, 배지 15종, 도서관별 월간 랭킹을 더함 |
 | 백엔드 구조 | `app.py` 한 파일 | 화면 · 인증 · 기록 · 방문 · 랭킹 · 배달별 파일로 분리 (`routes/`) |
 | 배포 | 발표 · 시연 때 ngrok으로 임시 공개 | Docker 이미지로 묶어 서버 배포 준비 |
-| AI 활용 | GPT-3.5로 모르는 기술을 추천받고 검토 | Claude + Superpowers로 계획을 다시 세움. UX 구상과 구조 분리 지시 · 검토는 직접 |
 
 ## v3 누적 레벨 · 순위
 

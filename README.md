@@ -38,20 +38,30 @@
 
 ## 주요 화면
 
+도서관에 방문하거나 독서 기록을 남기면 포인트가 쌓여, 지도 위의 도서관이 Lv1에서 Lv10까지 자랍니다.
+
+<img src="docs/screenshots/library_levels.svg" width="100%" alt="Lv1 작은 건물에서 층, 깃발, 왕관, 별관, 돔, 별이 더해져 Lv10 무지개빛 건물이 되는 도서관 10단계">
+
 <table>
 <tr><th width="33%">홈 · 도서관 지도</th><th width="33%">책 찾기 · 담기</th><th width="33%">주문 내역</th></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/home.png" width="220" alt="누적 포인트에 따라 Lv4~Lv9 건물로 자란 창원시 도서관 지도"><br>도서관 15곳이 누적 포인트에 따라 Lv1~Lv10 건물로 자랍니다. 레벨이 오를 때마다 층, 깃발, 왕관, 날개, 돔이 더해집니다. 지도는 창원시 경계 안으로 고정됩니다.</td><td align="center" valign="top"><img src="docs/screenshots/delivery_cart.png" width="220" alt="도서관을 고르고 검색한 책을 담는 화면"><br>도서관을 고르고 검색하면 대출 가능 여부가 함께 나옵니다. 한 번에 5권까지 담을 수 있습니다.</td><td align="center" valign="top"><img src="docs/screenshots/delivery_orders.png" width="220" alt="주문 단계와 반납일을 보여 주는 주문 내역"><br>배송 → 대출 → 반납 요청 → 반납 완료 단계와 반납일을 보여 줍니다. 반납은 버튼 하나로 신청합니다.</td></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/home.png" width="220" alt="누적 포인트에 따라 Lv4~Lv9 건물로 자란 창원시 도서관 지도"><br>포인트에 따라 자라는<br>도서관 15곳</td><td align="center" valign="top"><img src="docs/screenshots/delivery_cart.png" width="220" alt="도서관을 고르고 검색한 책을 담는 화면"><br>대출 가능 여부 확인<br>한 번에 5권까지 담기</td><td align="center" valign="top"><img src="docs/screenshots/delivery_orders.png" width="220" alt="주문 단계와 반납일을 보여 주는 주문 내역"><br>배송 단계와 반납일<br>버튼 하나로 반납 신청</td></tr>
 </table>
 
 <table>
 <tr><th width="33%">독서 기록</th><th width="33%">내 정보</th><th width="33%">도서관 순위</th></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/record.png" width="220" alt="인상 깊은 문구와 메모를 담은 기록 상세"><br>바코드나 ISBN으로 책을 찾아 인상 깊은 문구와 메모를 남기고, 다른 사람의 기록에 공감합니다.</td><td align="center" valign="top"><img src="docs/screenshots/profile.png" width="220" alt="티어와 연속 활동, 활동 달력"><br>티어(브론즈~다이아), 연속 활동 일수, 활동 달력, 배지 15종의 진행도를 봅니다.</td><td align="center" valign="top"><img src="docs/screenshots/rank.png" width="220" alt="도서관 레벨과 누적 포인트, 이번 달 · 전체 순위 탭"><br>도서관마다 이용자 순위를 <b>이번 달</b>과 <b>전체(누적)</b> 로 나눠 봅니다. 도서관 레벨은 누적 포인트로 정해져 새 달이 와도 초기화되지 않고, 지난 시즌 1위는 명예의 전당에 남습니다.</td></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/record.png" width="220" alt="인상 깊은 문구와 메모를 담은 기록 상세"><br>바코드로 책 찾기<br>문구 · 메모 · 공감</td><td align="center" valign="top"><img src="docs/screenshots/profile.png" width="220" alt="티어와 연속 활동, 활동 달력"><br>티어와 활동 달력<br>배지 15종</td><td align="center" valign="top"><img src="docs/screenshots/rank.png" width="220" alt="도서관 레벨과 누적 포인트, 이번 달 · 전체 순위 탭"><br>이번 달 · 전체 순위<br>지난 시즌 1위 기록</td></tr>
 </table>
 
 <table>
-<tr><th width="33%">월간 리캡 · 한 달 요약</th><th width="33%">월간 리캡 · 이달의 나</th><th width="33%">월간 리캡 · 다음 달 추천 책</th></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/recap_stats.png" width="220" alt="한 달 동안 모은 문장 수, 도서관 방문, 받은 공감"><br>한 달 동안 모은 문장, 도서관 방문, 받은 공감을 숫자로 보여 줍니다.</td><td align="center" valign="top"><img src="docs/screenshots/recap_theme.png" width="220" alt="한 달의 문구를 읽고 AI가 쓴 한마디"><br>한 달 동안 남긴 문구를 AI가 읽고 한마디로 정리합니다. 지난달과 달라진 점도 알려 줍니다.</td><td align="center" valign="top"><img src="docs/screenshots/recap_book.png" width="220" alt="AI가 추천한 책과 이유"><br>그 문구와 이어지는 책 한 권을 이유와 함께 추천합니다.</td></tr>
+<tr><th width="33%">리캡 · 한 달 요약</th><th width="33%">리캡 · 이달의 나</th><th width="33%">리캡 · 추천 책</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/recap_stats.png" width="220" alt="한 달 동안 모은 문장 수, 도서관 방문, 받은 공감"><br>모은 문장 · 방문 · 공감<br>한 달을 숫자로</td><td align="center" valign="top"><img src="docs/screenshots/recap_theme.png" width="220" alt="한 달의 문구를 읽고 AI가 쓴 한마디"><br>AI가 문구를 읽고<br>쓴 한마디</td><td align="center" valign="top"><img src="docs/screenshots/recap_book.png" width="220" alt="AI가 추천한 책과 이유"><br>내 문구와 이어지는<br>책 한 권과 추천 이유</td></tr>
 </table>
+
+**사진에 없는 기능**
+
+- **도서관 혼잡도.** 최근 10분 안에 위치가 확인된 이용자 중 도서관 반경 100m 안에 있는 사람 수를 세어 쾌적 · 보통 · 높음으로 보여 줍니다.
+- **순위 공유.** 내 순위, 티어, 연속 활동을 이미지 한 장으로 저장합니다.
+- **도서관 수.** 책 검색은 창원시 통합검색에 있는 13곳, 지도와 방문 인증은 국립창원대도서관과 경남대표도서관을 더한 15곳입니다.
 
 > 주문 내역, 기록 상세, 책 정보 화면의 책 · 문구는 예시로 넣은 데이터입니다. 나머지 화면(10개씩 나눠 보는 기록 목록, 대출 신청, 배지)은 [docs/screenshots](docs/screenshots)에 있습니다.
 
@@ -116,7 +126,7 @@ flowchart TB
     CART["장바구니 (최대 5권)"]
     ORDER["주소 입력 · 대출 신청"]
     ORDERS["주문 내역"]
-    VISIT["방문 인증 · 사진 촬영"]
+    VISIT["도서관 인증<br/>사진 촬영 또는 목록에서 선택"]
     SCAN["바코드 · ISBN으로 책 찾기"]
     WRITE["문구 · 메모 기록"]
     BOARD["기록 목록 · 공감"]
@@ -128,15 +138,15 @@ flowchart TB
     CART -->|"신청"| ORDER
     ORDER --> ORDERS
     ORDERS -->|"반납 신청"| ORDERS
-    HOME -->|"도서관에서"| VISIT
-    HOME -->|"기록하기"| SCAN
+    HOME -->|"기록하기"| VISIT
+    HOME -->|"지도 · 내 정보"| RANK
+    VISIT -->|"인증 후"| SCAN
     SCAN --> WRITE
     WRITE --> BOARD
     VISIT -->|"포인트"| RANK
     WRITE -->|"포인트"| RANK
     WRITE -->|"한 달 기록 (AI가 읽음)"| RECAP
-    HOME -->|"한 달이 끝나면"| RECAP
-    RECAP -->|"추천 책 정보 보기"| SCAN
+    RANK -->|"내 정보에서, 한 달이 끝나면"| RECAP
 
     classDef main fill:#e7f4f0,stroke:#347665,color:#143e36
     class HOME,ORDERS,RANK,RECAP main
@@ -170,6 +180,8 @@ erDiagram
 포인트를 합계 숫자 하나로 두지 않고 받은 이유마다 한 줄씩 남깁니다. 그래서 점수 규칙을 바꾸면 `flask --app app rebuild-points`로 지난 활동 전체에 다시 적용할 수 있습니다.
 
 주문과 주문 도서는 한 트랜잭션으로 저장합니다. 책 저장 중 오류가 나면 주문도 함께 취소됩니다.
+
+비밀번호는 원문 대신 해시값(scrypt)으로 저장합니다.
 
 ### 소스 위치
 
@@ -207,8 +219,9 @@ library_delivery/
 | 도서관 소장 도서 검색 | POST | `/searchlibchangwon` |
 | 배달 신청 · 주문 내역 · 반납 신청 | POST, GET, POST | `/submit_order`, `/get_orders`, `/return_request` |
 | 도서관명 인식 · 방문 인증 | POST | `/scan-library`, `/api/visit` |
+| 도서관 혼잡도 | POST | `/check-congestion` |
 | 바코드 인식 · ISBN 조회 | POST | `/scan-barcode`, `/submit-isbn` |
-| 독서 기록 작성 · 수정 · 삭제 · 공감 | POST, POST, DELETE, POST | `/contentwrite`, `/update_record/<id>`, `/delete_record/<id>`, `/update_likes` |
+| 독서 기록 작성 · 수정 · 삭제 · 공감 | POST, POST, DELETE, POST | `/user_records`, `/update_record/<id>`, `/delete_record/<id>`, `/update_likes` |
 | 도서관 순위 · 지도 데이터 · 내 정보 | GET | `/rank`, `/api/map`, `/api/me` |
 | 월간 리캡 화면 · 내용 | GET, POST | `/recap?month=YYYY-MM`, `/api/recap` |
 | 회원가입 · 로그인 · 아이디 중복 확인 | POST | `/join_done`, `/login_action`, `/check_id_duplicate` |
@@ -236,8 +249,9 @@ library_delivery/
 | 지도 · 명예의 전당 | 지도 1위 표시는 누적 1위, 명예의 전당은 시즌별 1위 | 지난 시즌 기록은 그대로 남김 |
 | 목록 | 내 독서 기록 · 서평을 10개씩 페이지로 나눔, 서평은 검색도 유지 | 기록이 많아도 한 화면이 길어지지 않음 |
 
+- **포인트 규칙.** 도서관 방문 50P(도서관별 하루 한 번), 처음 가 본 도서관 100P, 독서 기록 30P(하루 3개까지), 내 기록이 받은 공감 5P가 쌓입니다. 연속 활동과 배지 보너스는 개인 티어에만 더하고 도서관 레벨에는 넣지 않습니다.
 - **레벨 기준.** 테스트 데이터로 15곳이 Lv2~Lv9에 고르게 나뉘도록 기준을 정했습니다. 높은 레벨이 흔해지면 `game.py`의 `LIBRARY_LEVELS`에 값을 더하고 `game.js`의 `MAX_BUILDING_LEVEL` · `LEVEL_COLORS`를 함께 늘리면 단계를 더 만들 수 있습니다.
-- **건물 모양.** Lv1~Lv10은 층과 깃발, 왕관, 날개, 돔, 반짝임, 무지개 왕관으로 모양이 달라집니다. 이미지 파일 없이 SVG로 그립니다.
+- **건물 모양.** Lv1~Lv10은 층과 깃발, 왕관, 별관, 돔, 별, 무지갯빛으로 모양이 달라집니다. 이미지 파일 없이 SVG로 그립니다.
 
 ## v3 월간 리캡
 
@@ -255,6 +269,7 @@ AI는 틀릴 수 있다고 보고 역할을 나눴습니다.
 - **모델 선택.** 테스트 데이터로 만든 리캡 5개를 두 모델에 똑같이 보냈습니다. `gpt-oss-20b`는 5개 모두 답변 형식이 깨졌고, `gpt-oss-120b`는 5개 모두 성공해 응답에 2.9~4.5초가 걸렸습니다.
 - **책 확인.** 처음에는 후보 25권 중 11권만 통과했습니다. 없는 책도 있었지만 '도스토옙스키 · 도스토예프스키'처럼 저자 표기가 달라 떨어진 책도 있어, 성이 비슷하면 같은 저자로 보도록 고치고 프롬프트도 다듬었습니다. 다시 만든 후보 25권은 21권이 통과했습니다.
 - **무료 한도.** 분당 8,000토큰을 넘지 않도록 기록은 최대 30개까지 고르게 골라 보내고, 한도에 걸리면 30초 안에서 한 번 기다렸다 다시 시도합니다.
+- **기록이 적은 달.** 독서 기록이 3개보다 적으면 AI를 부르지 않고 숫자 카드만 보여 줍니다.
 - **실패 대비.** AI가 응답하지 않으면 숫자 카드만 보여 주고, 다음에 열 때 다시 만듭니다.
 - **개인정보.** 책 정보와 문구, 메모만 보내고 이름과 아이디는 보내지 않습니다.
 
@@ -300,6 +315,8 @@ AI는 틀릴 수 있다고 보고 역할을 나눴습니다.
 | 그대로 사용 | 독서 기록, 포인트 · 배지, 도서관 순위, 배달 신청 | 도서관을 번호나 이름으로만 구분해 지역에 묶이지 않음 |
 | 지역별로 추가 | 도서관 목록 | 이름과 좌표(`libraries.py`), 지도와 방문 인증에 사용 |
 | 지역별로 추가 | 소장 도서 검색 | 지금은 창원시 도서관사업소 사이트를 크롤링(`routes/delivery.py`) |
+
+**대출 상태 관리.** 신청(배송중)과 반납 신청(수거중)은 화면에서 처리되지만, 대출중과 반납완료로 바꾸는 사서용 화면은 아직 없습니다. 실제로 운영하려면 이 화면이 필요합니다.
 
 **전국으로 넓히는 방법.** 도시마다 크롤러를 만들면 사이트가 바뀔 때마다 고쳐야 합니다. 그래서 국립중앙도서관 [도서관 정보나루](https://www.data4library.kr/apiUtilization)의 공공 API로 도서관 목록과 책 소장 여부를 받아 오는 방식을 먼저 검토할 계획입니다. 실제 배달은 지역 도서관과의 협력이 필요합니다.
 
